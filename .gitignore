@@ -11,3 +11,4 @@ test/*.png
 test-results/
 playwright-report/
 assets/fonts-src/
+assets/wallpapers/src/

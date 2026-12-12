@@ -2,17 +2,10 @@
 (function(){
 const root=document.documentElement;const HOME_P="/Users/you";
 const WALLPAPERS=[
-  {id:"tahoe-light",name:"Tahoe Light",cat:"dynamic",file:"assets/wallpapers/tahoe-light.svg",w:1600,h:1000},
-  {id:"tahoe-dusk",name:"Tahoe Dusk",cat:"dynamic",file:"assets/wallpapers/tahoe-dusk.svg",w:1600,h:1000},
-  {id:"aurora",name:"Aurora",cat:"dynamic",file:"assets/wallpapers/aurora.svg",w:1600,h:900},
-  {id:"pacific",name:"Pacific",cat:"dynamic",file:"assets/wallpapers/pacific.svg",w:1600,h:900},
-  {id:"bakerbeach",name:"Golden Gate · Baker Beach",cat:"landscape",file:"assets/wallpapers/golden-gate-baker-beach.jpg",w:2560,h:1707},
-  {id:"rocks",name:"Rocky Shore",cat:"landscape",file:"assets/wallpapers/baker-beach-rocks.jpg",w:2400,h:1600},
-  {id:"dusk",name:"Golden Gate Dusk",cat:"landscape",file:"assets/wallpapers/golden-gate-dusk.jpg",w:2400,h:1350},
-  {id:"pink-hills",name:"Pink Hills",cat:"landscape",file:"assets/wallpapers/pink-hills.jpg",w:2400,h:1600},
-  {id:"transamerica",name:"Transamerica Sunset",cat:"city",file:"assets/wallpapers/transamerica-sunset.jpg",w:2400,h:1600},
-  {id:"sf-port",name:"San Francisco Port",cat:"city",file:"assets/wallpapers/sf-port.jpg",w:2400,h:1600},
-  {id:"city-dusk",name:"City Dusk",cat:"city",file:"assets/wallpapers/city-dusk.jpg",w:2400,h:1350}];
+  {id:"bakerbeach",name:"Golden Gate",cat:"landscape",file:"assets/wallpapers/golden-gate-baker-beach.jpg",w:2560,h:1707},
+  {id:"mac27-light",name:"macOS 27 Light",cat:"mac27",file:"assets/wallpapers/macos27-light.jpg",thumb:"assets/wallpapers/macos27-light-thumb.jpg",w:2560,h:1599},
+  {id:"mac27-dark",name:"macOS 27 Dark",cat:"mac27",file:"assets/wallpapers/macos27-dark.webp",thumb:"assets/wallpapers/macos27-dark-thumb.jpg",w:2560,h:1765,dark:true},
+  {id:"mac27-auto",name:"Automatic",cat:"mac27",auto:true,file:"assets/wallpapers/macos27-light.jpg",w:2560,h:1599}];
 const defaults={wallpaper:"bakerbeach",theme:"light",dockSize:50,magnify:true,autohide:false,brightness:100,volume:70,dnd:false,name:"Qyxeley",proxyServer:"",wifi:true,wifiName:"Home",bluetooth:true,airdrop:true,accent:"#0a84ff",menubar:{},customWallpapers:[],notifications:true};
 const settings=Object.assign({},defaults,Store.get("settings",{}));
 const save=()=>Store.set("settings",settings);
@@ -22,13 +15,14 @@ window.OS=OS;
 /* ---------- appearance ---------- */
 function absUrl(p){return new URL(p,document.baseURI).href;}
 let wpObj=null;
-OS.currentWallpaper=function(){const w=WALLPAPERS.find(x=>x.id===settings.wallpaper);if(w)return w;const c=(settings.customWallpapers||[]).find(x=>x.id===settings.wallpaper);return c?Object.assign({},c,{file:c.thumb}):WALLPAPERS[0];};
+OS.autoIsNight=()=>{const h=new Date().getHours();return h<7||h>=19;};
+OS.resolveWallpaper=w=>w&&w.auto?WALLPAPERS.find(x=>x.id===(OS.autoIsNight()?"mac27-dark":"mac27-light")):w;
+OS.currentWallpaper=function(){const w=OS.resolveWallpaper(WALLPAPERS.find(x=>x.id===settings.wallpaper));return w||WALLPAPERS[0];};
 OS.setWallpaper=async function(id){
-  let w=WALLPAPERS.find(x=>x.id===id);
-  if(!w){const c=(settings.customWallpapers||[]).find(x=>x.id===id);
-    if(c){try{const rec=await DB.get("wallpapers",c.id);if(rec){if(wpObj)URL.revokeObjectURL(wpObj);wpObj=URL.createObjectURL(rec.blob);w={id:c.id,name:c.name,file:wpObj,w:c.w,h:c.h};}}catch(e){}}
-    if(!w)w=WALLPAPERS[0];}
-  settings.wallpaper=w.id;save();
+  let w=OS.resolveWallpaper(WALLPAPERS.find(x=>x.id===id));
+  if(!w)w=WALLPAPERS.find(x=>x.id==="bakerbeach")||WALLPAPERS[0]; /* removed/unknown choice -> Golden Gate */
+  settings.wallpaper=(id==="mac27-auto")?"mac27-auto":w.id;save();
+  root.classList.toggle("wp-dark",!!w.dark);
   root.style.setProperty("--wp",'url("'+(w.file.startsWith("blob:")?w.file:absUrl(w.file))+'")');
   Glass.setWallpaperSize(w.w||1600,w.h||900);Glass.syncAll();OS.emit("wallpaper");
 };
@@ -46,9 +40,19 @@ OS.setTheme=function(mode){settings.theme=mode;save();const dark=mode==="dark"||
 OS.toggleDark=()=>OS.setTheme(root.classList.contains("dark")?"light":"dark");
 OS.dockPx=50;
 OS.setDock=function(size,mag){if(size!=null)settings.dockSize=size;if(mag!=null)settings.magnify=mag;save();
-  const fit=Math.floor((innerWidth-48-150)/21);OS.dockPx=Math.max(30,Math.min(settings.dockSize,fit));
-  root.style.setProperty("--dock-size",OS.dockPx+"px");setTimeout(()=>Glass.syncAll(),80);};
-addEventListener("resize",()=>OS.setDock());
+  /* Fit: icon size from the available width (viewport minus margins) and the real item count; min ~28px, never above the chosen size. */
+  const d=$("#dock");const n=d?Math.max(1,d.querySelectorAll(".dock-item").length):27;const seps=d?d.querySelectorAll(".dock-sep").length:1;
+  const margin=innerWidth<700?4:8;const avail=innerWidth-margin*2;
+  let gap=6,padX=10;
+  let px=Math.min(settings.dockSize,Math.floor((avail-(n+seps-1)*gap-seps*7-padX*2-2)/n));
+  if(px<28){gap=3;padX=6;px=Math.min(settings.dockSize,Math.floor((avail-(n+seps-1)*gap-seps*7-padX*2-2)/n));}
+  if(px<24){gap=2;padX=4;px=Math.floor((avail-(n+seps-1)*gap-seps*7-padX*2-2)/n);}
+  px=Math.max(16,px);
+  OS.dockPx=px;
+  root.style.setProperty("--dock-size",px+"px");
+  if(d){d.style.gap=gap+"px";d.style.paddingLeft=d.style.paddingRight=padX+"px";}
+  setTimeout(()=>Glass.syncAll(),80);};
+addEventListener("resize",()=>{OS.setDock();fitMenubar();});
 OS.setAutohide=function(v){settings.autohide=!!v;save();root.classList.toggle("autohide",!!v);};
 OS.setBrightness=function(v){settings.brightness=v;save();$("#dim").style.opacity=((100-v)/100*.7).toFixed(2);};
 OS.setVolume=function(v){settings.volume=v;save();if(window.Player)Player.setVolume(v);OS.emit("volume");};
@@ -121,17 +125,25 @@ function openSub(row,items){
   const m=h("div",{class:"menu sub glass"});items.forEach(it=>{m.append(h("div",{class:"mi"+(it.disabled?" dis":""),onclick:e=>{e.stopPropagation();if(it.disabled)return;closeMenus();it.fn&&it.fn();}},h("span",null,it.label)));});
   document.body.append(m);const r=row.getBoundingClientRect();m.style.left=Math.min(r.right-4,innerWidth-m.offsetWidth-8)+"px";m.style.top=(r.top-5)+"px";
 }
-OS.showMenu=function(anchor,items,pos){
+OS.showMenu=function(anchor,items,pos,opt){opt=opt||{};
   if(anchor&&openMenu&&openMenu.anchor===anchor){closeMenus();return;}
   closeMenus();
   const m=h("div",{class:"menu glass"});
-  items.forEach(it=>{if(it==="-")m.append(h("hr"));else{
+  items.forEach(it=>{if(it==="-")m.append(h("hr"));else if(it.node){m.append(it.node);}else{
     const row=h("div",{class:"mi"+(it.disabled?" dis":""),onclick:e=>{e.stopPropagation();if(it.disabled)return;if(it.sub){openSub(row,it.sub);return;}closeMenus();it.fn&&it.fn();}},h("span",{class:it.avatar!==undefined?"mi-acc":""},it.avatar!==undefined?(it.avatar?h("img",{class:"mi-av",src:it.avatar,referrerpolicy:"no-referrer",draggable:false}):h("i",{class:"mi-av"})):null,it.label),it.key?h("span",{class:"k"},it.key):(it.sub?h("span",{class:"k"},"›"):null));
     if(it.sub)row.addEventListener("pointerenter",()=>openSub(row,it.sub));else row.addEventListener("pointerenter",()=>$$(".menu.sub").forEach(x=>x.remove()));
     m.append(row);}});
   document.body.append(m);
   const r=anchor?anchor.getBoundingClientRect():{left:pos.x,bottom:pos.y};
-  m.style.left=Math.min(r.left,innerWidth-m.offsetWidth-8)+"px";m.style.top=(r.bottom+(anchor?4:0))+"px";
+  m.classList.add("ctx");
+  if(opt.cls)m.classList.add(opt.cls);
+  let top=r.bottom+(anchor?4:0);
+  if(opt.above){top=r.top-m.offsetHeight-12;m.classList.add("tail");}
+  else if(top+m.offsetHeight>innerHeight-8)top=Math.max(30,anchor?innerHeight-8-m.offsetHeight:pos.y-m.offsetHeight);
+  top=Math.max(30,Math.min(top,innerHeight-m.offsetHeight-8));
+  let left=Math.min(r.left,innerWidth-m.offsetWidth-8);
+  if(opt.above){left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left+r.width/2-m.offsetWidth/2));m.style.setProperty("--tail-x",(r.left+r.width/2-left)+"px");}
+  m.style.left=Math.max(8,left)+"px";m.style.top=top+"px";
   anchor&&anchor.classList.add("open");openMenu={el:m,anchor};
 };
 /* frosted popover anchored under a menu bar item (Wi-Fi, sound, battery…) */
@@ -221,6 +233,16 @@ function batPop(a){return OS.popover(a,"mini-pop",[h("div",{class:"pp-head"},h("
 function wxPop(a){const s=Store.get("wx",null);const d=s?wxDescribe(s.code,s.day)[0]:"Loading…";return OS.popover(a,"mini-pop",[h("div",{class:"pp-head"},h("b",null,s?s.name:"Weather")),h("div",{class:"pp-sec"},s?Math.round(s.temp)+"°F · "+d+" · H "+Math.round(s.hi)+"° L "+Math.round(s.lo)+"°":d)]);}
 function npPop(a){const i=Media.info()||{title:"Not Playing",artist:""};return OS.popover(a,"mini-pop",[h("div",{class:"pp-head"},h("b",null,i.title)),h("div",{class:"pp-sec"},i.artist||""),h("div",{class:"pp-ctl"},h("button",{class:"btn",html:gl("prev",16),onclick:()=>Media.prev()}),h("button",{class:"btn",html:gl(Media.playing()?"pause":"play",16),onclick:()=>{Media.toggle();closeMenus();}}),h("button",{class:"btn",html:gl("next",16),onclick:()=>Media.next()}))]);}
 let mbNp=false;
+/* Narrow viewports: hide the least important menu bar status items (weather, sound, Bluetooth, battery) until the status area no longer runs into the app menus. */
+function fitMenubar(){
+  const mb=$("#menubar"),L=mb.querySelector(".mb-left"),R=mb.querySelector(".mb-right");if(!L||!R)return;
+  const order=["mb-wx","mb-snd","mb-bt","mb-bat"];
+  order.forEach(id=>{const e=document.getElementById(id);if(e)e.style.display="";});
+  for(const id of order){
+    if(R.getBoundingClientRect().left>=L.getBoundingClientRect().right+12&&R.getBoundingClientRect().right<=innerWidth-2)break;
+    const e=document.getElementById(id);if(e)e.style.display="none";
+  }
+}
 function renderMenubar(){
   const mb=$("#menubar");const w=WM.focused;const name=w?w.def.name:"Finder";
   clear(mb);
@@ -244,6 +266,7 @@ function renderMenubar(){
   if(mbOn("clock"))right.append(h("div",{class:"mb-item",id:"mb-clock"}));
   mb.append(left,right);tick();updateBattery();
   if($("#ctrl").classList.contains("on")&&$("#mb-cc"))$("#mb-cc").classList.add("open");
+  fitMenubar();
 }
 OS.on("wifi",()=>renderMenubar());OS.on("bluetooth",()=>{});OS.on("weather",()=>renderMenubar());OS.on("profile",()=>{});
 Media.on(()=>{if(!!Media.info()!==mbNp)renderMenubar();});
@@ -284,6 +307,9 @@ OS.int={gl,save,settings,ccClose,timerPop,screenshot,closeMenus,renderMenubar,ba
 /* ---------- Dock ---------- */
 const DOCK=["finder","launchpad","siri","safari","messages","discord","mail","maps","photos","facetime","phone","calendar","contacts","reminders","notes","tv","music","spotify","minecraft","doom","slimerancher","helloneighbor","iphone-mirroring","appstore","settings"];
 function iconName(id){return id;}
+OS.dockList=function(){const saved=Store.get("dockApps",null);const base=Array.isArray(saved)?saved.filter(id=>WM.apps[id]):DOCK.slice();return base;};
+OS.dockHas=id=>OS.dockList().includes(id);
+OS.setDockHas=function(id,on){let l=OS.dockList().slice();if(on&&!l.includes(id))l.push(id);if(!on)l=l.filter(x=>x!==id);Store.set("dockApps",l);buildDock();};
 function buildDock(){
   const d=$("#dock");clear(d);d.append(h("div",{class:"dock-sheen"}));
   const add=(id,label,opts)=>{opts=opts||{};
@@ -291,13 +317,13 @@ function buildDock(){
       h("div",{class:"tip glass"},label),h("div",{html:Icons.app(id==="trash"?"trash":(opts.min?opts.min.id:id)),style:"width:100%;height:100%"}),h("div",{class:"dot"}),h("div",{class:"badge"}));
     it.addEventListener("click",()=>opts.min?WM.restore(opts.min):dockClick(id,it));
     d.append(it);return it;};
-  DOCK.forEach(id=>{const a=WM.apps[id];if(a)add(id,a.name);});
+  OS.dockList().forEach(id=>{const a=WM.apps[id];if(a)add(id,a.name);});
   const mins=WM.list().filter(w=>w.minimized);
   d.append(h("div",{class:"dock-sep"}));
   add("downloads","Downloads");
   mins.forEach(w=>add(w.id,w.def.name,{min:w}));
   const tr=add("trash","Trash");tr.dataset.app="trash";
-  updateDock();
+  updateDock();OS.setDock();
 }
 function updateDock(){
   $$(".dock-item",$("#dock")).forEach(it=>{if(it.dataset.min)return;const id=it.dataset.app;const run=WM.byApp(id).length>0;it.classList.toggle("run",run);const n=OS.badges[id]||0;const b=$(".badge",it);if(b){b.textContent=n;b.classList.toggle("on",n>0);}});
@@ -317,11 +343,30 @@ function setupMagnify(){
     if(mx==null||!settings.magnify){items.forEach(i=>{i.style.transform="";i.classList.remove("mag");});return;}
     const sc=[],cx=[];let extra=0;
     items.forEach(i=>{const r=i.getBoundingClientRect(),w=i.offsetWidth;const c=r.left+r.width/2-parseFloat((i.style.transform.match(/translateX\(([-\d.]+)px/)||[0,0])[1]);cx.push(c);const dist=Math.abs(mx-c),R=(base+6)*3.4;const s=dist<R?1+.6*(Math.cos(dist/R*Math.PI)+1)/2:1;sc.push(s);extra+=(s-1)*w;});
-    let acc=0;
-    items.forEach((i,k)=>{const e=(sc[k]-1)*base;i.classList.add("mag");i.style.setProperty("--s",sc[k].toFixed(3));i.style.transform="translateX("+(acc+e/2-extra/2).toFixed(1)+"px) scale("+sc[k].toFixed(3)+")";acc+=e;});
+    /* Keep the magnified icons inside the viewport: first reduce how far the row spreads sideways (icons overlap a little
+       instead), and only if that is not enough scale the magnification itself down. */
+    let kk=1;
+    if(items.length){
+      const dr=d.getBoundingClientRect(),cs=getComputedStyle(d);
+      const pad=(parseFloat(cs.borderLeftWidth)||0)+(parseFloat(cs.paddingLeft)||0);
+      const firstL=dr.left+pad, rowW=Math.max(0,dr.width-2*pad), lastR=firstL+rowW;
+      const room=Math.max(0,2*Math.min(firstL-2,innerWidth-2-lastR));
+      const ends=()=>((sc[0]-1)+(sc[sc.length-1]-1))*base/2;
+      if(extra>room){
+        const e0=ends();
+        if(room>=e0&&extra>e0) kk=Math.max(0,(room-e0)/(extra-e0));
+        else {const f=e0>0?room/e0:0;for(let q=0;q<sc.length;q++)sc[q]=1+(sc[q]-1)*Math.min(1,f);extra=sc.reduce((a,v)=>a+(v-1)*base,0);kk=0;}
+      }
+    }
+    let acc=0;const txs=[];
+    items.forEach((it,q)=>{const e=(sc[q]-1)*base;txs.push(kk*(acc+e/2-extra/2));acc+=e;});
+    items.forEach((it,q)=>{it.classList.add("mag");it.style.setProperty("--s",sc[q].toFixed(3));it.style.transform="translateX("+txs[q].toFixed(1)+"px) scale("+sc[q].toFixed(3)+")";});
+    /* Tooltip: CSS :hover can go stale when magnified icons move under a resting pointer, so mark the icon under the pointer explicitly. */
+    let best=null,bd=1e9;items.forEach(i=>{const r=i.getBoundingClientRect();if(mx>=r.left-3&&mx<=r.right+3){const dd=Math.abs(mx-(r.left+r.width/2));if(dd<bd){bd=dd;best=i;}}});
+    items.forEach(i=>i.classList.toggle("hov",i===best));
   };
   d.addEventListener("pointermove",e=>{mx=e.clientX;const sh=$(".dock-sheen",d);if(sh)sh.style.setProperty("--sx",(e.clientX-d.getBoundingClientRect().left)+"px");if(!raf)raf=requestAnimationFrame(apply);});
-  d.addEventListener("pointerleave",()=>{mx=null;items=null;const sh=$(".dock-sheen",d);if(sh)sh.style.setProperty("--sx","50%");$$(".dock-item",d).forEach(i=>{i.classList.remove("mag");i.style.transform="";});});
+  d.addEventListener("pointerleave",()=>{mx=null;items=null;const sh=$(".dock-sheen",d);if(sh)sh.style.setProperty("--sx","50%");$$(".dock-item",d).forEach(i=>{i.classList.remove("mag","hov");i.style.transform="";});});
   let items;
 }
 
@@ -447,6 +492,7 @@ addEventListener("keydown",e=>{
 
 /* ---------- init ---------- */
 function init(){
+  setInterval(()=>{if(settings.wallpaper==="mac27-auto"){const want=OS.autoIsNight();if(want!==root.classList.contains("wp-dark"))OS.setWallpaper("mac27-auto");}},60000);
   OS.setWallpaper(settings.wallpaper);OS.setTheme(settings.theme);OS.setDock();OS.setBrightness(settings.brightness);OS.setAccent(settings.accent);OS.setAutohide(settings.autohide);if(window.Player)Player.setVolume(settings.volume);
   {const z=h('div',{id:'dock-zone'});document.body.append(z);z.addEventListener('pointerenter',()=>root.classList.add('dock-peek'));$('#dock-wrap').addEventListener('pointerleave',()=>root.classList.remove('dock-peek'));}
   Glass.init();
@@ -456,7 +502,7 @@ function init(){
   OS.on("fullscreen",()=>{renderMenubar();});
   OS.on("theme",()=>renderMenubar());OS.on("profile",()=>renderMenubar());
   matchMedia("(prefers-color-scheme: dark)").addEventListener&&matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(settings.theme==="auto")OS.setTheme("auto");});
-  $("#desktop").addEventListener("contextmenu",e=>{if(e.target.id==="desktop"||e.target.id==="windows"){e.preventDefault();OS.showMenu(null,[{label:"New Finder Window",fn:()=>WM.open("finder")},{label:"Change Wallpaper…",fn:()=>WM.open("settings",{pane:"wallpaper"})},{label:OS.isFull()?"Exit Full Screen":"Enter Full Screen",fn:OS.toggleFullscreen}],{x:e.clientX,y:e.clientY});}});
+  $("#desktop").addEventListener("contextmenu",e=>{if(window.Desktop&&Desktop.menu)return;if(e.target.id==="desktop"||e.target.id==="windows"){e.preventDefault();OS.showMenu(null,[{label:"New Finder Window",fn:()=>WM.open("finder")},{label:"Change Wallpaper…",fn:()=>WM.open("settings",{pane:"wallpaper"})},{label:OS.isFull()?"Exit Full Screen":"Enter Full Screen",fn:OS.toggleFullscreen}],{x:e.clientX,y:e.clientY});}});
   const q=new URLSearchParams(location.search);
   OS.on("booted",()=>{
     if(q.get("open"))q.get("open").split(",").forEach(a=>WM.open(a));

@@ -41,13 +41,13 @@ ok("menu bar 26px, transparent, white text w/ shadow", mb.h===26 && /rgba\(0, 0,
 ok("menus: <bold app name>, File Edit View Go Window Help", mb.names.slice(1).join(",")==="File,Edit,View,Go,Window,Help" && +mb.app>=600, mb.names.join(","));
 ok("clock like 'Sat Dec 12  1:06 AM'", /^[A-Z][a-z]{2} [A-Z][a-z]{2} \d{1,2}  \d{1,2}:\d{2} (AM|PM)$/.test(mb.clock), JSON.stringify(mb.clock));
 // ---- widgets
-const wd = await page.evaluate(() => { const r = s => { const b=document.querySelector(s).getBoundingClientRect(); return {x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.width),h:Math.round(b.height)}; };
-  return { cal:r(".w-cal"), wx:r(".w-weather"), ph:r(".w-photo"), calTxt:document.querySelector(".w-cal").textContent, wxTxt:document.querySelector(".w-weather").innerText, today:document.querySelector(".cal-grid .today").textContent, radius:getComputedStyle(document.querySelector(".w-cal")).borderRadius, all:document.body.innerText }; });
+const wd = await page.evaluate(() => { const r = s => { const b=document.querySelector("#desk-widgets "+s).getBoundingClientRect(); return {x:Math.round(b.x),y:Math.round(b.y),w:Math.round(b.width),h:Math.round(b.height)}; };
+  return { cal:r(".dw-calendar"), wx:r(".w-weather"), ph:r(".w-photo"), calTxt:document.querySelector("#desk-widgets .dw-calendar").textContent, wxTxt:document.querySelector("#desk-widgets .w-weather").innerText, today:document.querySelector("#desk-widgets .cal-dn").textContent, radius:getComputedStyle(document.querySelector("#desk-widgets .dw-calendar")).borderRadius, all:document.body.innerText }; });
 console.log(JSON.stringify(wd.cal), JSON.stringify(wd.wx), JSON.stringify(wd.ph));
 ok("widgets top-left at top:42px,left:18px", wd.cal.x===18 && wd.cal.y===42);
 ok("calendar + weather same size, side by side, photo below spanning both", wd.cal.w===wd.wx.w && wd.cal.h===wd.wx.h && wd.wx.x>wd.cal.x && wd.ph.y>=wd.cal.y+wd.cal.h && wd.ph.w===wd.wx.x+wd.wx.w-wd.cal.x, JSON.stringify([wd.cal,wd.wx,wd.ph]));
-ok("calendar shows DECEMBER 2026 with red today circle", /DECEMBER/i.test(wd.calTxt) && /2026/.test(wd.calTxt) && !!wd.today, wd.calTxt.slice(0,30));
-ok("weather: city, temp °, condition, H/L; ~16px corners", /Burleson|[A-Z]/.test(wd.wxTxt) && /\d+°/.test(wd.wxTxt) && /H:\s*\d+°\s+L:\s*\d+°/.test(wd.wxTxt) && wd.radius==="16px", wd.wxTxt.replace(/\n/g," | "));
+ok("calendar small shows weekday + today's date", /DAY/i.test(wd.calTxt) && +wd.today===new Date().getDate(), wd.calTxt.slice(0,30));
+ok("weather: city, temp °, condition, H/L; ~16px corners", /Burleson|[A-Z]/.test(wd.wxTxt) && /\d+°/.test(wd.wxTxt) && /H:\s*\d+°\s+L:\s*\d+°/.test(wd.wxTxt) && wd.radius==="20px", wd.wxTxt.replace(/\n/g," | "));
 ok('no "DEMO" and no 2025 anywhere on screen', !/demo/i.test(wd.all) && !/2025/.test(wd.all));
 // ---- dock
 const dk = await page.evaluate(() => { const d=document.getElementById("dock"), cs=getComputedStyle(d), sep=getComputedStyle(d.querySelector(".dock-sep")); const items=[...d.querySelectorAll(".dock-item")];

@@ -20,6 +20,17 @@ function open(id,opts){
   if(w&&!def.multi){ if(w.minimized)restore(w); focus(w); if(w.onopen)w.onopen(opts||{}); return w; }
   w=create(def,opts||{}); return w;
 }
+/* Keep a freshly opened window inside the viewport, between the menu bar and the dock. */
+function fitInView(el){
+  const vw=innerWidth,vh=innerHeight,top0=MB+4,bot=vh-dockH()-4;
+  let W=el.offsetWidth,H=el.offsetHeight;
+  if(W>vw-16){W=vw-16;el.style.width=W+"px";}
+  if(H>bot-top0){H=Math.max(120,bot-top0);el.style.height=H+"px";}
+  let L=el.offsetLeft,T=el.offsetTop;
+  L=Math.min(Math.max(8,L),Math.max(8,vw-8-W));
+  T=Math.min(Math.max(top0,T),Math.max(top0,bot-H));
+  el.style.left=Math.round(L)+"px";el.style.top=Math.round(T)+"px";
+}
 function create(def,opts){
   const vw=innerWidth, vh=innerHeight;
   const W=Math.min(def.w||720,vw-24), H=Math.min(def.h||480,vh-MB-dockH()-10);
@@ -36,6 +47,7 @@ function create(def,opts){
   if(opts.at){el.style.left=Math.round(opts.at.left)+"px";el.style.top=Math.max(MB,Math.round(opts.at.top))+"px";}
   if(opts.size){el.style.width=opts.size.w+"px";el.style.height=opts.size.h+"px";}
   layer().append(el);
+  fitInView(el);
   const w={id:def.id,def,el,body,tb,title,tools,custom:$(".tb-custom",tb),minimized:false,maxed:false,prev:null,onclose:null,onfocus:null};
   wins.set(def.id+((def.multi||opts.spawn)?Math.random():""),w); w.key=[...wins.keys()].pop();
   wireWindow(w); def.mount(w,opts); focus(w); emit("change"); Glass.sync(el);
@@ -156,5 +168,6 @@ const api={spawn,tile:(w,m)=>tile(w,m),apps,wins,register,open,focus,close,minim
   list:()=>[...wins.values()],byApp:id=>[...wins.values()].filter(w=>w.id===id)};
 window.clear=el=>{Array.from(el.childNodes).forEach(n=>{if(!(n.classList&&(n.classList.contains("glass-bg")||n.classList.contains("glass-tint"))))n.remove();});};
 window.WM=api;window.$=$;window.$$=$$;window.h=h;window.Store=Store;window.esc=esc;
-addEventListener("resize",()=>{wins.forEach(w=>{if(w.maxed&&w.tiled){const r=tileRect(w.tiled,w);w.el.style.left=r.l+"px";w.el.style.top=r.t+"px";w.el.style.width=r.w+"px";w.el.style.height=r.h+"px";}});Glass.syncAll();});
+addEventListener("resize",()=>{wins.forEach(w=>{if(w.maxed&&w.tiled){const r=tileRect(w.tiled,w);w.el.style.left=r.l+"px";w.el.style.top=r.t+"px";w.el.style.width=r.w+"px";w.el.style.height=r.h+"px";}});Glass.syncAll();
+  requestAnimationFrame(()=>{wins.forEach(w=>{const el=w.el;if(w.maxed||w.minimized||el.classList.contains("max"))return;fitInView(el);});});});
 })();

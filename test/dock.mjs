@@ -27,7 +27,7 @@ if(phase==="after"){
   const mg=await page.evaluate(()=>[...document.querySelectorAll("#dock .dock-item")].map(i=>+(i.style.transform.match(/scale\(([\d.]+)\)/)||[0,1])[1]));
   const mx=Math.max(...mg),ix=mg.indexOf(mx);const nb=mg.filter(v=>v>1.01).length;
   ok("Magnification: max scale 1.6, cosine falloff over ~3 neighbours each side",Math.abs(mx-1.6)<0.05&&nb>=5&&nb<=9&&mg[ix-1]<mx&&mg[ix-3]<mg[ix-2]+0.001,"max "+mx.toFixed(2)+", "+nb+" scaled, "+mg.map(v=>v.toFixed(2)).join(","));
-  const tip=await page.evaluate(()=>{const it=[...document.querySelectorAll("#dock .dock-item")].find(i=>i.matches(":hover"));const t=it&&it.querySelector(".tip");if(!t)return null;const r=t.getBoundingClientRect(),ir=it.getBoundingClientRect();return {op:getComputedStyle(t).opacity,above:r.bottom<=ir.top+1,w:r.width,text:t.textContent,glass:t.classList.contains("glass")};});
+  const tip=await page.evaluate(()=>{const it=[...document.querySelectorAll("#dock .dock-item")].find(i=>i.matches(":hover")||i.classList.contains("hov"));const t=it&&it.querySelector(".tip");if(!t)return null;const r=t.getBoundingClientRect(),ir=it.getBoundingClientRect();return {op:getComputedStyle(t).opacity,above:r.bottom<=ir.top+1,w:r.width,text:t.textContent,glass:t.classList.contains("glass")};});
   ok("Hover tooltip = small glass pill above the icon",tip&&+tip.op>0.9&&tip.above&&tip.glass&&tip.w<160,JSON.stringify(tip));
   await shot("dock-hover-magnified");
   await page.mouse.move(700,300);await page.waitForTimeout(500);
