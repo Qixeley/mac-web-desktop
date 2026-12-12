@@ -1363,3 +1363,6 @@ html.icon-clear .dw-li i,html.icon-tinted .dw-li i{border-color:#fff}
 
 /* dark wallpaper: proxied pages follow prefers-color-scheme dark */
 html.wp-dark iframe,html.wp-dark .sf-view,html.wp-dark .win-body{color-scheme:dark}
+
+/* Dock name label: always readable (dark text on light glass) */
+.dock-item .tip{color:#1d1d1f!important;text-shadow:none!important;background:rgba(255,255,255,.82)!important}
