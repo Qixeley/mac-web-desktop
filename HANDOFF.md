@@ -106,3 +106,10 @@ Results above are from the last run in this session, after the wallpaper restric
 `shots/fit-1366.png`, `shots/fit-1024x600.png`, `shots/desktop-icons.png`, `shots/edit-widgets.png`, `shots/desktop-menu.png`, `shots/wallpaper-dark.png`, `shots/dock-menu.png`. `shots/dark-icons.png` does not exist (dark icons not done).
 
 - Add a Chess app (e.g. chess.js + board UI or lichess embed); dark icon at assets/icons/dark/chess-user-ref.png.
+
+## Update Dec 12, 2026 (3:45 PM CT)
+- Commits ba19fbf + ba9f844: macOS 27 Safari (≡ menu, Notify Me, Describe Extension), wood-board Chess with engine, Photo Booth, Apple-style widgets, 18-app dock + Launchpad, live Clock icon, icon style setting (Automatic/Light/Dark, 24 dark icons from macosicons.com), clear refractive Liquid Glass dock.
+- "Golden Gate" = macOS 27. Wallpapers offered: Golden Gate Light/Dark/Automatic only (old bridge photo removed).
+- Repo now also at https://github.com/jewboy065-ai/mac-web-desktop (has .github/workflows/render-deploy.yml + RENDER_DEPLOY_HOOK secret, auto-deploys). Render service still builds from Qixeley/mac-web-desktop; switch repo in Render settings.
+- TODO next: (1) HD/full-res Golden Gate (macOS 27) wallpapers. (2) Research macOS 27 widget/icon appearance — add a Clear (Liquid Glass) style in Settings › Appearance that makes all widgets and icons clear glass.
+- Known gaps: Find on Page can't search proxied pages; Clock face hand-drawn; Chess record line wrap.
