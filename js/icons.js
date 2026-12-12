@@ -45,13 +45,13 @@ function clockIcon(){
   }
   (function loop(){tick();setTimeout(loop,1000-(Date.now()%1000)+8);})();
 })();
-window.DARK_ICONS=new Set(["finder","launchpad","safari","messages","mail","maps","photos","facetime","phone","contacts","reminders","notes","music","appstore","settings","terminal","calculator","discord","spotify","siri","preview","textedit","weather","findmy","chess","minecraft"]);
-function useDark(){const st=(window.OS&&OS.settings&&OS.settings.iconStyle)||"auto";return st==="dark"||(st==="auto"&&document.documentElement.classList.contains("wp-dark"));}
+window.DARK_ICONS=new Set();/* dark icons dropped */const _unusedDark=new Set(["finder","launchpad","safari","messages","mail","maps","photos","facetime","phone","contacts","reminders","notes","music","appstore","settings","terminal","calculator","discord","spotify","siri","preview","textedit","weather","findmy","chess","minecraft"]);
+function useDark(){return false;const st=(window.OS&&OS.settings&&OS.settings.iconStyle)||"auto";return st==="dark"||(st==="auto"&&document.documentElement.classList.contains("wp-dark"));}
 function app(name,opts){
   if(name==="clock")return clockIcon();
   if(PNG.has(name)){
         const src = (useDark() && window.DARK_ICONS && window.DARK_ICONS.has(name))
-      ? "assets/icons/dark/"+name+".png"
+      ? "assets/icons/"+name+".png"
       : "assets/icons/"+name+".png";
     return '<img src="'+src+'" alt="" draggable="false">';
   }
@@ -125,8 +125,8 @@ window.Icons={app,sym,battery,useDark,names:Array.from(PNG)};
 
 window.Icons.refresh=function(){
   document.querySelectorAll(".dock-item img, .lp-ic img, .desk-ic img, .fi-ic img").forEach(img=>{
-    const m = img.src.match(/icons\/(?:dark\/)?([^.]+)\.png/);
+    const m = img.src.match(/icons\/([^.]+)\.png/);
     if(m){ const name=m[1]; img.src = (Icons.useDark() && window.DARK_ICONS && window.DARK_ICONS.has(name))
-      ? "assets/icons/dark/"+name+".png" : "assets/icons/"+name+".png"; }
+      ? "assets/icons/"+name+".png" : "assets/icons/"+name+".png"; }
   });
 };
