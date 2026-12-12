@@ -184,4 +184,4 @@ server.on("upgrade", (req, socket, head) => {
   if (p === "/rp" || p === "/ws") return rpWss.handleUpgrade(req, socket, head, (ws) => rpWss.emit("connection", ws, req));
   if (!routeUpgrade(req, socket, head)) socket.destroy();
 });
-server.listen(PORT, () => console.log("Mac Web Desktop + Scramjet proxy running on http://localhost:" + PORT));
+server.listen(PORT, "0.0.0.0", () => console.log("Mac Web Desktop + Scramjet proxy listening on 0.0.0.0:" + PORT));
