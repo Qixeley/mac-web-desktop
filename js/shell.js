@@ -26,10 +26,13 @@ OS.setWallpaper=async function(id){
   settings.wallpaper=(id==="mac27-auto")?"mac27-auto":w.id;save();
   root.classList.toggle("wp-dark",!!w.dark);
   root.style.setProperty("--wp",w.file.startsWith("blob:")?'url("'+w.file+'")':(w.small?'image-set(url("'+absUrl(w.small)+'") 1x, url("'+absUrl(w.file)+'") 2x)':'url("'+absUrl(w.file)+'")'));
-  Glass.setWallpaperSize(w.w||1600,w.h||900);Glass.syncAll();OS.emit("wallpaper");if(window.Icons&&Icons.refresh)Icons.refresh();
+  Glass.setWallpaperSize(w.w||1600,w.h||900);Glass.syncAll();OS.emit("wallpaper");if(window.Icons&&Icons.refresh)Icons.refresh();OS.applyScheme&&OS.applyScheme();
 };
 OS.applyIconStyle=function(){const st=settings.iconStyle||"light";root.classList.toggle("icon-clear",st==="clear");root.classList.toggle("icon-tinted",st==="tinted");root.style.setProperty("--icon-tint",settings.iconTint||"#5e8fd6");};
 OS.setIconTint=function(c){settings.iconTint=c;save();OS.applyIconStyle();};
+OS.schemeDark=()=>root.classList.contains("wp-dark");
+OS.applyScheme=function(){const dark=OS.schemeDark();document.querySelectorAll("iframe").forEach(f=>{f.style.colorScheme=dark?"dark":"light";try{f.contentWindow&&f.contentWindow.postMessage({mw:"scheme",dark},"*");}catch(e){}});};
+OS.schemeURL=u=>u+(u.includes("?")?"&":"?")+"scheme="+(OS.schemeDark()?"dark":"light");
 OS.setIconStyle=function(v){settings.iconStyle=v;save();OS.applyIconStyle();if(window.Icons&&Icons.refresh)Icons.refresh();};
 OS.addCustomWallpaper=async function(file){
   const url=URL.createObjectURL(file);

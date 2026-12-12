@@ -44,7 +44,7 @@ for(const id in SITES){
       if(!P||!st.ok){fallback("The proxy server is not connected, so the official "+old.name+" site cannot be shown here.");return;}
       const base=st.base||location.origin;
       frame=h("iframe",{allow:"fullscreen; clipboard-write; autoplay; geolocation; encrypted-media",referrerpolicy:"no-referrer",style:"position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff"});
-      frame.src=base+"/proxy-frame.html?url="+encodeURIComponent(url)+"#"+tab;
+      frame.style.colorScheme=OS.schemeDark()?"dark":"light";view.style.colorScheme=frame.style.colorScheme;frame.src=OS.schemeURL(base+"/proxy-frame.html?url="+encodeURIComponent(url))+"#"+tab;
       view.append(frame);
       timer=setTimeout(()=>{if(alive&&msg.style.display==="none"&&!frame.dataset.ok)fallback("The official "+old.name+" site is taking too long to load.");},25000);
     })();

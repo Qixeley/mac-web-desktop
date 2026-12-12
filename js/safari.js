@@ -244,7 +244,7 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
     const f=ensureFrame(t);const st=$(".start",view);if(st)st.remove();
     if(t.mode==="proxy"){
       const base=P.state.base||location.origin;const b=base||location.origin;
-      if(!t.ready&&!f.src){f.src=b+"/proxy-frame.html?url="+encodeURIComponent(u)+"#"+t.id;t.origin=new URL(b,location.href).origin;}
+      if(!t.ready&&!f.src){f.style.colorScheme=OS.schemeDark()?"dark":"light";f.src=OS.schemeURL(b+"/proxy-frame.html?url="+encodeURIComponent(u))+"#"+t.id;t.origin=new URL(b,location.href).origin;}
       else post(t,{mw:"go",url:u});
     }else{f.src=u;}
     renderTabs();showTab();
