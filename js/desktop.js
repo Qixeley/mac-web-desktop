@@ -217,7 +217,7 @@ document.addEventListener("contextmenu",e=>{
 
 /* ======================= widgets ======================= */
 const Widgets=(()=>{
-  const SIZE={s:[164,164],m:[340,164],l:[340,340]};
+  const SIZE={s:[158,158],m:[330,158],l:[330,330]};
   const DEFS={
     calendar:{name:"Calendar",cat:"Calendar",sizes:["s","m","l"]},
     weather:{name:"Weather",cat:"Weather",sizes:["s","m","l"]},
@@ -232,11 +232,11 @@ const Widgets=(()=>{
     uptime:{name:"Screen Time",cat:"Screen Time",sizes:["s","m"]},
     shortcuts:{name:"Shortcuts",cat:"Shortcuts",sizes:["s","m"]},
   };
-  const DEF=[{id:"w1",type:"calendar",size:"s",x:18,y:42},{id:"w2",type:"weather",size:"s",x:194,y:42},{id:"w3",type:"photo",size:"m",x:18,y:218}];
-  let list=S("widgetsLayout",null); if(!Array.isArray(list))list=DEF.map(o=>Object.assign({},o));
+  const DEF=[{id:"w1",type:"calendar",size:"s",x:18,y:42},{id:"w2",type:"weather",size:"s",x:190,y:42},{id:"w3",type:"photo",size:"m",x:18,y:214}];
+  let list=S("widgetsLayout2",null); if(!Array.isArray(list))list=DEF.map(o=>Object.assign({},o));
   const old=document.getElementById("widgets"); if(old)old.style.display="none";
   const board=h("div",{id:"desk-widgets"}); desktop.append(board);
-  const save=()=>W("widgetsLayout",list);
+  const save=()=>W("widgetsLayout2",list);
   let editing=false, stocksOK=null;
   const pad=n=>String(n).padStart(2,"0");
 
@@ -247,10 +247,30 @@ const Widgets=(()=>{
     for(let i=1;i<=dim;i++)g+='<span class="'+(i===d.getDate()?"today":"")+'">'+i+'</span>';
     return '<div class="hd"><span class="month">'+d.toLocaleDateString("en-US",{month:"long"})+'</span><span class="yr">'+y+'</span></div><div class="cal-grid">'+g+'</div>';
   }
+  const RAYS=(()=>{let s="";for(let i=0;i<8;i++){const a=i*Math.PI/4;s+='<line x1="'+(16+10*Math.sin(a)).toFixed(1)+'" y1="'+(16-10*Math.cos(a)).toFixed(1)+'" x2="'+(16+13.5*Math.sin(a)).toFixed(1)+'" y2="'+(16-13.5*Math.cos(a)).toFixed(1)+'"/>';}return s;})();
+  const CLOUD='<path d="M9.5 25a5.6 5.6 0 0 1-.7-11.15A7.3 7.3 0 0 1 22.9 12 6.5 6.5 0 0 1 23 25z" fill="#fff"/>';
+  const wsvg=b=>'<svg viewBox="0 0 32 32" class="wxi">'+b+'</svg>';
+  const WXI={
+    sun:wsvg('<circle cx="16" cy="16" r="6.2" fill="#FFD60A"/><g stroke="#FFD60A" stroke-width="2.2" stroke-linecap="round">'+RAYS+'</g>'),
+    moon:wsvg('<path d="M21.5 20.5A9 9 0 0 1 11.5 6.8a9 9 0 1 0 10 13.7z" fill="#F5F1C9"/>'),
+    part:wsvg('<g transform="translate(-3 -4) scale(.75)"><circle cx="16" cy="16" r="6.2" fill="#FFD60A"/><g stroke="#FFD60A" stroke-width="2.2" stroke-linecap="round">'+RAYS+'</g></g><g transform="translate(3 3) scale(.9)">'+CLOUD+'</g>'),
+    cloud:wsvg('<g transform="translate(0 -1)">'+CLOUD+'</g>'),
+    rain:wsvg('<g transform="translate(0 -4)">'+CLOUD+'</g><g stroke="#8fd0ff" stroke-width="2" stroke-linecap="round"><line x1="11" y1="23" x2="9.5" y2="27"/><line x1="16.5" y1="23" x2="15" y2="27"/><line x1="22" y1="23" x2="20.5" y2="27"/></g>'),
+    snow:wsvg('<g transform="translate(0 -4)">'+CLOUD+'</g><g fill="#fff"><circle cx="10" cy="25" r="1.6"/><circle cx="16" cy="27" r="1.6"/><circle cx="22" cy="25" r="1.6"/></g>'),
+    storm:wsvg('<g transform="translate(0 -4)"><path d="M9.5 25a5.6 5.6 0 0 1-.7-11.15A7.3 7.3 0 0 1 22.9 12 6.5 6.5 0 0 1 23 25z" fill="#d7dbe2"/></g><path d="M17 19l-4.5 6h3.5l-1.5 5 6-7.5h-3.8z" fill="#FFD60A"/>'),
+    fog:wsvg('<g stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".9"><line x1="6" y1="12" x2="26" y2="12"/><line x1="4" y1="17" x2="24" y2="17"/><line x1="8" y1="22" x2="28" y2="22"/></g>')
+  };
   function wxDesc(c,day){c=c||0;
-    if(c===0)return day?["Sunny","☀️"]:["Clear","🌙"];
-    if(c<=2)return ["Partly Cloudy","⛅"]; if(c===3)return ["Cloudy","☁️"]; if(c===45||c===48)return ["Foggy","🌫️"];
-    if(c>=51&&c<=67)return ["Rain","🌧️"]; if(c>=71&&c<=77)return ["Snow","🌨️"]; if(c>=80&&c<=82)return ["Showers","🌦️"]; if(c>=95)return ["Thunderstorm","⛈️"]; return ["Cloudy","☁️"];}
+    if(c===0)return day?["Sunny",WXI.sun]:["Clear",WXI.moon];
+    if(c<=2)return ["Partly Cloudy",WXI.part]; if(c===3)return ["Cloudy",WXI.cloud]; if(c===45||c===48)return ["Foggy",WXI.fog];
+    if(c>=51&&c<=67)return ["Rain",WXI.rain]; if(c>=71&&c<=77)return ["Snow",WXI.snow]; if(c>=80&&c<=82)return ["Showers",WXI.rain]; if(c>=95)return ["Thunderstorm",WXI.storm]; return ["Cloudy",WXI.cloud];}
+  function miniGrid(){
+    const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),first=new Date(y,mo,1).getDay(),dim=new Date(y,mo+1,0).getDate();
+    let g="";"SMTWTFS".split("").forEach(c=>g+='<span class="dow">'+c+'</span>');
+    for(let i=0;i<first;i++)g+="<span></span>";
+    for(let i=1;i<=dim;i++)g+='<span class="'+(i===d.getDate()?"today":"")+'">'+i+'</span>';
+    return '<div class="cs-g">'+g+'</div>';
+  }
   function wxData(){return Store.get("wx",null);}
   let hourly=null, hourlyAt=0;
   async function loadHourly(){
@@ -305,20 +325,20 @@ const Widgets=(()=>{
   }
   function renderW(el,w){
     const sz=w.size, t=w.type;
-    el.className=(el.className.includes("wg-pvw")?"wg-pvw ":"")+"dw glass"+" dw-"+t+" sz-"+sz+(t==="weather"?" w-weather":"")+(t==="calendar"&&sz!=="s"?" w-cal rim":"")+(t==="photo"?" w-photo rim":"");
-    const [ww,hh]=SIZE[sz]; el.style.width=ww+"px"; el.style.height=(t==="photo"&&sz==="m"?130:hh)+"px";
+    el.className=(el.className.includes("wg-pvw")?"wg-pvw ":"")+"dw glass"+" dw-"+t+" sz-"+sz+(t==="weather"?" w-weather":"")+(t==="calendar"&&sz!=="s"?" w-cal":"")+(t==="photo"?" w-photo":"");
+    const [ww,hh]=SIZE[sz]; el.style.width=ww+"px"; el.style.height=hh+"px";
     let body=el.querySelector(".dw-in"); if(!body){body=h("div",{class:"dw-in"});el.append(body);}
     const today=new Date();
     if(t==="calendar"){
       el.classList.remove("glass");
       if(sz==="s"){
-        body.innerHTML='<div class="cal-s"><div class="cal-wd">'+today.toLocaleDateString("en-US",{weekday:"long"}).toUpperCase()+'</div><div class="cal-dn">'+today.getDate()+'</div><div class="cal-ev">No Events</div></div>';
+        body.innerHTML='<div class="cs"><div class="cs-mon">'+today.toLocaleDateString("en-US",{month:"long"}).toUpperCase()+'</div>'+miniGrid()+'</div>';
       }else{
         body.innerHTML='<div class="cal-m"><div class="cal-ml"><div class="cal-wd">'+today.toLocaleDateString("en-US",{weekday:"long"}).toUpperCase()+'</div><div class="cal-dn sm">'+today.toLocaleDateString("en-US",{month:"long",day:"numeric"})+'</div><div class="cal-ev">No Events</div></div><div class="cal-mr w-cal">'+monthGrid()+'</div></div>';
       }
     }
     else if(t==="weather"){
-      const s=wxData()||{name:"Burleson",temp:null,code:0,day:true,hi:null,lo:null};
+      const s=wxData()||{name:"Burleson",temp:null,code:0,day:true,hi:null,lo:null};el.classList.remove("glass");el.classList.toggle("night",s.day===false);
       const desc=wxDesc(s.code,s.day);
       if(sz==="s"){
         body.innerHTML='<div class="city">'+esc(s.name||"Burleson")+'</div><div class="temp">'+(s.temp==null?"--":Math.round(s.temp))+'°</div><div class="ico">'+desc[1]+'</div><div class="cond">'+desc[0]+'</div><div class="hl">'+(s.hi!=null?"H:"+Math.round(s.hi)+"°  L:"+Math.round(s.lo)+"°":"")+'</div>';
@@ -396,13 +416,13 @@ const Widgets=(()=>{
     });
     Glass.syncAll&&setTimeout(()=>Glass.syncAll(),30);
   }
-  function snapW(v){return Math.round(v/6)*6;}
+  function snapX(v){return 18+Math.round((v-18)/172)*172;}function snapY(v){return 42+Math.round((v-42)/172)*172;}
   function wireWidget(el,w){
     el.addEventListener("pointerdown",e=>{
       if(!editing||e.button!==0||e.target.closest("button"))return;
       e.preventDefault();e.stopPropagation();
       const sx=e.clientX,sy=e.clientY,ox=w.x,oy=w.y; el.classList.add("drag");
-      const mv=ev=>{w.x=Math.max(0,Math.min(innerWidth-el.offsetWidth,snapW(ox+ev.clientX-sx)));w.y=Math.max(MB+4,Math.min(innerHeight-el.offsetHeight-70,snapW(oy+ev.clientY-sy)));el.style.left=w.x+"px";el.style.top=w.y+"px";Glass.sync&&Glass.sync(el);};
+      const mv=ev=>{w.x=Math.max(0,Math.min(innerWidth-el.offsetWidth,snapX(ox+ev.clientX-sx)));w.y=Math.max(MB+4,Math.min(innerHeight-el.offsetHeight-70,snapY(oy+ev.clientY-sy)));el.style.left=w.x+"px";el.style.top=w.y+"px";Glass.sync&&Glass.sync(el);};
       const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);el.classList.remove("drag");save();};
       addEventListener("pointermove",mv);addEventListener("pointerup",up);
     });
@@ -412,7 +432,7 @@ const Widgets=(()=>{
   }
   function freeSpot(sz){
     const [ww,hh]=SIZE[sz];
-    for(let y=42;y<innerHeight-hh-80;y+=24)for(let x=18;x<innerWidth-ww-10;x+=24){
+    for(let y=42;y<innerHeight-hh-100;y+=172)for(let x=18;x<innerWidth-ww-10;x+=172){
       if(!list.some(o=>{const [ow,oh]=SIZE[o.size];return x<o.x+ow+6&&x+ww+6>o.x&&y<o.y+oh+6&&y+hh+6>o.y;}))return {x,y};
     }
     return {x:18,y:42};
@@ -441,7 +461,7 @@ const Widgets=(()=>{
         row.onclick=()=>{cat=k;drawSide();drawGrid();};
         side.append(row);});}
     function card(type,d,sz){
-      const [ww,hh]=SIZE[sz]; const EH=(type==="photo"&&sz==="m"?130:hh); const k=Math.min(150/ww,100/EH);
+      const [ww,hh]=SIZE[sz]; const EH=hh; const k=Math.min(150/ww,100/EH);
       const c=h("div",{class:"wg-card","data-type":type,"data-size":sz,title:d.name+" ("+sz+")"});
       const pv=h("div",{class:"wg-prev"}); pv.style.width=(ww*k)+"px"; pv.style.height=(EH*k)+"px";
       const inner=h("div",{}); renderW(inner,{type,size:sz});

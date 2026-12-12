@@ -24,10 +24,33 @@ const glyph={
 };
 const bgFor={finder:"blue",launchpad:"gray",safari:"blue",messages:"green",facetime:"green",phone:"green",notes:"yellow",calculator:"dark",settings:"gray",trash:"trash"};
 const PNG=new Set(['chess','amongus','peak','cuphead','stardew','papersplease','superflight','gta3','bendy','lethal','rocketleague','discord','vicecity','doom','slimerancher','helloneighbor','iphone-mirroring','finder','launchpad','safari','messages','mail','maps','photos','facetime','phone','calendar','contacts','reminders','notes','tv','music','appstore','settings','downloads','trash','calculator','spotify','siri','minecraft','findmy','photobooth','preview','podcasts','voicememos','weather','stocks','books','dictionary','freeform','home','clock','automator','apps','utilities','screentime','activitymonitor','audiomidi','btexchange','colorsync','console','digitalcolor','diskutility','grapher','magnifier','migration','screensharing','screenshot','scripteditor','sysinfo','terminal','voiceover','fontbook','imagecapture','quicktime','missioncontrol','shortcuts','textedit','printcenter']);
+
+function clockIcon(){
+  const d=new Date(),s=d.getSeconds(),m=d.getMinutes()+s/60,hr=(d.getHours()%12)+m/60;
+  return '<span class="ic-clock"><img src="assets/icons/clock-face.png" alt="" draggable="false"><svg viewBox="0 0 256 256">'+
+   '<g class="ck-h" style="transform:rotate('+(hr*30)+'deg)"><line x1="128" y1="140" x2="128" y2="74" stroke="#1d1d1f" stroke-width="10" stroke-linecap="round"/></g>'+
+   '<g class="ck-m" style="transform:rotate('+(m*6)+'deg)"><line x1="128" y1="140" x2="128" y2="46" stroke="#1d1d1f" stroke-width="7" stroke-linecap="round"/></g>'+
+   '<circle cx="128" cy="128" r="7" fill="#1d1d1f"/>'+
+   '<g class="ck-s" data-a="'+(s*6)+'" style="transform:rotate('+(s*6)+'deg)"><line x1="128" y1="154" x2="128" y2="40" stroke="#ff9500" stroke-width="2.6" stroke-linecap="round"/><circle cx="128" cy="128" r="3.6" fill="#ff9500"/></g></svg></span>';
+}
+(function(){ /* one shared 1s timer drives every live clock icon (Launchpad, desktop, dock) */
+  function tick(){
+    if(document.hidden)return;const els=document.querySelectorAll(".ic-clock");if(!els.length)return;
+    const d=new Date(),s=d.getSeconds(),m=d.getMinutes()+s/60,hr=(d.getHours()%12)+m/60;
+    els.forEach(e=>{
+      const H=e.querySelector(".ck-h"),M=e.querySelector(".ck-m"),S=e.querySelector(".ck-s");if(!H)return;
+      H.style.transform="rotate("+hr*30+"deg)";M.style.transform="rotate("+m*6+"deg)";
+      let a=parseFloat(S.dataset.a||"0");const t=s*6;a+=((t-(a%360))+360)%360;S.dataset.a=a;S.style.transform="rotate("+a+"deg)";
+    });
+  }
+  (function loop(){tick();setTimeout(loop,1000-(Date.now()%1000)+8);})();
+})();
+window.DARK_ICONS=new Set(["finder","launchpad","safari","messages","mail","maps","photos","facetime","phone","contacts","reminders","notes","music","appstore","settings","terminal","calculator","discord","spotify","siri","preview","textedit","weather","findmy","chess","minecraft"]);
+function useDark(){const st=(window.OS&&OS.settings&&OS.settings.iconStyle)||"auto";return st==="dark"||(st==="auto"&&document.documentElement.classList.contains("wp-dark"));}
 function app(name,opts){
+  if(name==="clock")return clockIcon();
   if(PNG.has(name)){
-    const dark = document.documentElement.classList.contains("wp-dark");
-    const src = (dark && window.DARK_ICONS && window.DARK_ICONS.has(name))
+        const src = (useDark() && window.DARK_ICONS && window.DARK_ICONS.has(name))
       ? "assets/icons/dark/"+name+".png"
       : "assets/icons/"+name+".png";
     return '<img src="'+src+'" alt="" draggable="false">';
@@ -60,7 +83,7 @@ const S={
 };
 function sym(name,size,sw){return '<svg viewBox="0 0 16 16" width="'+(size||16)+'" height="'+(size||16)+'" fill="none" stroke="currentColor" stroke-width="'+(sw||1.5)+'" stroke-linecap="round" stroke-linejoin="round">'+(S[name]||"")+'</svg>';}
 function battery(pct,charging){const w=Math.max(2,Math.round(16*pct/100));return '<svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="#fff" stroke-opacity=".7"/><rect x="2" y="2" width="'+w+'" height="8" rx="1.8" fill="'+(pct<=20?"#ff453a":"#fff")+'"/><path d="M23.2 4v4c.9-.3 1.4-1.1 1.4-2s-.5-1.7-1.4-2z" fill="#fff" fill-opacity=".6"/>'+(charging?'<path d="M11.5 2.3L8 6.6h2.6l-.6 3.1 3.6-4.5H11z" fill="#111" stroke="#fff" stroke-width=".4"/>':'')+'</svg>';}
-window.Icons={app,sym,battery,names:Array.from(PNG)};
+window.Icons={app,sym,battery,useDark,names:Array.from(PNG)};
 })();
 
 /* Live Calendar icon: draws today's weekday + day on the blank calendar tile (assets/icons/calendar-blank.png), refreshed at midnight. */
@@ -101,9 +124,9 @@ window.Icons={app,sym,battery,names:Array.from(PNG)};
 })();
 
 window.Icons.refresh=function(){
-  document.querySelectorAll(".dock-item .ic img, .lp-ic img, .desk-ic img").forEach(img=>{
+  document.querySelectorAll(".dock-item img, .lp-ic img, .desk-ic img, .fi-ic img").forEach(img=>{
     const m = img.src.match(/icons\/(?:dark\/)?([^.]+)\.png/);
-    if(m){ const name=m[1]; img.src = (document.documentElement.classList.contains("wp-dark") && window.DARK_ICONS && window.DARK_ICONS.has(name))
+    if(m){ const name=m[1]; img.src = (Icons.useDark() && window.DARK_ICONS && window.DARK_ICONS.has(name))
       ? "assets/icons/dark/"+name+".png" : "assets/icons/"+name+".png"; }
   });
 };

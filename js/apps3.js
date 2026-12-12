@@ -17,7 +17,7 @@ function applyFx(name,id,tmp){const d=id.data,n=d.length;
 }
 WM.register({id:"photobooth",name:"Photo Booth",w:760,h:620,mount(w){
   const W=640,H=360;
-  w.body.style.cssText="flex-direction:column;background:#17171a;color:#fff;position:relative;overflow:hidden";
+  w.body.style.cssText="flex-direction:column;background:#fff;color:#111;position:relative;overflow:hidden";
   const cv=h("canvas",{class:"pb-cv",width:W,height:H}),ctx=cv.getContext("2d",{willReadFrequently:true});
   const vid=document.createElement("video");vid.muted=true;vid.playsInline=true;vid.setAttribute("playsinline","");
   const msg=h("div",{class:"pb-msg"},"Starting camera\u2026"),cd=h("div",{class:"pb-cd"}),flash=h("div",{class:"pb-flash"});
@@ -38,7 +38,7 @@ WM.register({id:"photobooth",name:"Photo Booth",w:760,h:620,mount(w){
       if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("this browser/origin has no camera API (needs https or localhost)");
       stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false});
       vid.srcObject=stream;await vid.play();live=true;msg.style.display="none";w.pb.live=true;
-    }catch(e){live=false;shutter.disabled=true;msg.textContent="Camera unavailable: "+(e&&e.message||e);msg.classList.add("err");w.pb.error=String(e&&e.message||e);}
+    }catch(e){live=false;shutter.disabled=true;{const nm=e&&e.name;msg.textContent=nm==="NotAllowedError"?"Camera access was denied. Allow camera access for this site in your browser settings, then reopen Photo Booth.":nm==="NotFoundError"?"No camera was found on this device.":"Camera unavailable: "+(e&&e.message||e);}msg.classList.add("err");w.pb.error=String(e&&e.message||e);}
     frame();
   }
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -55,7 +55,7 @@ WM.register({id:"photobooth",name:"Photo Booth",w:760,h:620,mount(w){
     const all=(await DB.all("photos")).filter(p=>p.src==="photobooth").sort((a,b)=>b.ts-a.ts);
     all.slice(0,12).forEach(p=>{const u=URL.createObjectURL(p.blob);urls.push(u);
       strip.append(h("div",{class:"pb-th",title:p.name,style:"background-image:url("+u+")",onclick:()=>{if(window.PreviewApp)PreviewApp.open(p.blob,p.name+".jpg");}},
-        h("button",{class:"pb-x",title:"Delete",onclick:async e=>{e.stopPropagation();await DB.del("photos",p.id);OS.emit("photos");refresh();}},"\u00D7")));});
+        h("button",{class:"pb-dl",title:"Download",onclick:e=>{e.stopPropagation();const a=document.createElement("a");a.href=u;a.download=p.name+".jpg";document.body.append(a);a.click();a.remove();}},"\u2193"),h("button",{class:"pb-x",title:"Delete",onclick:async e=>{e.stopPropagation();await DB.del("photos",p.id);OS.emit("photos");refresh();}},"\u00D7")));});
     if(!all.length)strip.append(h("div",{class:"pb-empty"},"Your photos appear here"));w.pb.count=all.length;}
   w.pb={fx,snap,setFx,refresh,live:false,tick:1000,shots:0};
   w.onclose=()=>{cancelAnimationFrame(raf);live=false;if(stream)stream.getTracks().forEach(t=>t.stop());urls.forEach(u=>URL.revokeObjectURL(u));};

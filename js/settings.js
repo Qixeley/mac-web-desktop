@@ -110,8 +110,9 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
   P.battery=()=>{const f=document.createDocumentFragment();const lv=h("span",{class:"val"},"100%"),ch=h("span",{class:"val"},"—");
     if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>{lv.textContent=Math.round(b.level*100)+"%";ch.textContent=b.charging?"Charging":"On battery";};u();b.addEventListener("levelchange",u);b.addEventListener("chargingchange",u);}).catch(()=>{});else ch.textContent="Not reported by this browser";
     f.append(hero("battery","Battery","Shows your device’s real battery level when your browser reports it."),grp(row({label:"Battery level",right:lv}),row({label:"Power source",right:ch}),row({label:"Low Power Mode",right:tg(()=>S.lowPower,v=>S.lowPower=v)})));return f;};
-  P.appearance=()=>{const f=document.createDocumentFragment();const opt=(m,l,bg)=>h("div",{class:"ap-opt"+(S.theme===m?" sel":""),onclick:()=>{OS.setTheme(m);show("appearance",false);}},h("i",{style:"background:"+bg}),l);
+  P.appearance=()=>{const f=document.createDocumentFragment();const iopt=(m,l,bg)=>h("div",{class:"ap-opt"+((S.iconStyle||"auto")===m?" sel":""),onclick:()=>{OS.setIconStyle(m);show("appearance",false);}},h("i",{style:"background:"+bg}),l);const opt=(m,l,bg)=>h("div",{class:"ap-opt"+(S.theme===m?" sel":""),onclick:()=>{OS.setTheme(m);show("appearance",false);}},h("i",{style:"background:"+bg}),l);
     f.append(grp(h("div",{class:"set-pad"},h("b",null,"Appearance"),h("div",{class:"ap-opts"},opt("light","Light","linear-gradient(135deg,#fff,#dfe3ea)"),opt("dark","Dark","linear-gradient(135deg,#3a3d46,#17181c)"),opt("auto","Auto","linear-gradient(90deg,#fff 50%,#2a2c33 50%)")))),
+      grp(h("div",{class:"set-pad"},h("b",null,"Icon style"),h("div",{class:"ap-opts"},iopt("auto","Automatic","linear-gradient(90deg,#fff 50%,#2a2c33 50%)"),iopt("light","Light","linear-gradient(135deg,#fff,#dfe3ea)"),iopt("dark","Dark","linear-gradient(135deg,#3a3d46,#17181c)")))),
       grp(h("div",{class:"set-pad"},h("b",null,"Accent color"),h("div",{class:"acc-row"},ACCENTS.map(a=>h("i",{class:"acc"+((S.accent||"#0a84ff")===a[0]?" sel":""),title:a[1],style:"background:"+a[0],onclick:()=>{OS.setAccent(a[0]);show("appearance",false);}}))))),
       sec("Liquid Glass"),glassCard());return f;};
   function glassCard(){
@@ -137,7 +138,7 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
       sec("Allow in the Menu Bar"),grp(...items.slice(5).map(i=>row({icon:i[2],color:"#8e8e93",label:i[1],right:tg(()=>M()[i[0]]!==false,v=>OS.setMenubarItem(i[0],v))}))));return f;};
   P.wallpaper=()=>{const f=document.createDocumentFragment();const cur=OS.currentWallpaper();
     f.append(h("div",{class:"set-card pad wp-prev"},h("div",{class:"wp-pv",style:"background-image:url("+cur.file+")"}),h("div",{style:"flex:1"},h("small",{class:"muted"},"Current wallpaper"),h("h3",{style:"margin:2px 0 10px"},cur.name),h("div",{class:"row",style:"justify-content:space-between"},h("span",null,"Show on all Spaces"),tg(()=>S.spaces,v=>S.spaces=v)))));
-    const rows=[["Golden Gate","landscape"],["macOS 27","mac27"]];
+    const rows=[["Golden Gate","mac27"]];
     rows.forEach(([t,c])=>{const items=OS.WALLPAPERS.filter(x=>x.cat===c);const rw=h("div",{class:"wp-row"});const head=h("div",{class:"wp-head"},h("b",null,t),h("a",{class:"showall",onclick:()=>{rw.classList.toggle("all");a.textContent=rw.classList.contains("all")?"Show Less":"Show All";}},"Show All"));const a=head.lastChild;
       items.forEach(x=>rw.append(thumb(x)));f.append(h("div",{class:"wp-sec"},head,rw));});
     return f;};

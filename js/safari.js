@@ -36,26 +36,80 @@ function normalize(input,proxied){
   return proxied?"https://duckduckgo.com/?q="+encodeURIComponent(s):"https://en.wikipedia.org/w/index.php?search="+encodeURIComponent(s);
 }
 
+const STAR='<path d="M8 1.8l1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4 4.1 13.6 5 9.3 1.8 6.3l4.3-.5z"/>';
+function ic(d,s){return '<svg viewBox="0 0 16 16" width="'+(s||16)+'" height="'+(s||16)+'" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';}
 WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount(w,opts){
   let tabs=[],active=null;window.__sfTid=window.__sfTid||0;
   const back=h("button",{class:"ib",html:Icons.sym("back",16,1.8),title:"Back",onclick:()=>nav("back")}),fwd=h("button",{class:"ib",html:Icons.sym("fwd",16,1.8),title:"Forward",onclick:()=>nav("fwd")});
-  const navPill=h("div",{class:"sf-pill glass"},back,fwd);
+  const sbBtn=h("button",{class:"ib sf-sb",title:"Show Sidebar",html:Icons.sym("sidebar",17,1.5)+ic('<path d="M4 6l4 4 4-4"/>',9),onclick:()=>{side.classList.toggle("on");}});
+  const navPill=h("div",{class:"sf-pill sf-navp"},back,fwd);
   const url=h("input",{class:"sf-url",placeholder:"Search or enter website name",spellcheck:"false",autocomplete:"off",style:"background:transparent"});
+  const fav=h("span",{class:"sf-favi"},"");
   const status=h("button",{class:"ib",title:"Proxy status",html:'<span class="sf-dot"></span>',onclick:()=>{pop.classList.toggle("on");buildPop();}});
-  const reload=h("button",{class:"ib",html:Icons.sym("reload",15,1.7),title:"Reload",onclick:()=>nav("reload")});
-  const openExt=h("button",{class:"ib sf-ext",html:Icons.sym("share",15,1.7),title:"Open in New Tab (real browser tab, outside the proxy)",onclick:()=>openReal()});
-  const urlPill=h("div",{class:"sf-pill glass",style:"flex:1;min-width:0"},h("span",{style:"padding-left:8px;opacity:.7;display:grid",html:Icons.sym("lock",12,1.6)}),url,status,reload,openExt);
-  const newTab=h("button",{class:"ib",html:Icons.sym("plus",16,1.8),title:"New Tab",onclick:()=>addTab()});
-  const newPill=h("div",{class:"sf-pill glass"},newTab);
-  w.custom.style.gap="10px";w.custom.append(navPill,urlPill,newPill);
-  w.custom.style.color="var(--fg)";
+  const reload=h("button",{class:"ib",html:Icons.sym("reload",14,1.7),title:"Reload",onclick:()=>nav("reload")});
+  const menuBtn=h("button",{class:"ib sf-menu-btn",title:"Page Menu",html:ic('<path d="M3 4.5h10M3 8h10M3 11.5h10"/>',15),onclick:e=>{e.stopPropagation();openMenu("page");}});
+  const urlPill=h("div",{class:"sf-pill glass sf-addr"},fav,url,status,reload,menuBtn);
+  const shareBtn=h("button",{class:"ib sf-ext",html:Icons.sym("share",16,1.6),title:"Share / Open in a real browser tab",onclick:()=>openReal()});
+  const newTab=h("button",{class:"ib",html:Icons.sym("plus",17,1.8),title:"New Tab",onclick:()=>addTab()});
+  const ovBtn=h("button",{class:"ib",html:ic('<rect x="2.5" y="4.5" width="9" height="9" rx="2"/><path d="M5 2.5h7a1.5 1.5 0 0 1 1.5 1.5v7"/>',16),title:"Show Tab Overview",onclick:e=>{e.stopPropagation();openMenu("tabs");}});
   const tabbar=h("div",{class:"sf-tabs"});
+  const rightPill=h("div",{class:"sf-rbtns"},shareBtn,newTab,ovBtn);
+  w.custom.style.gap="8px";w.custom.append(sbBtn,navPill,tabbar,urlPill,rightPill);
+  w.custom.style.color="var(--fg)";
   const view=h("div",{class:"sf-view"});
   const note=h("div",{class:"sf-note glass"});
   const gnote=h("div",{class:"sf-note sf-gnote glass",style:"display:none;bottom:auto;top:12px"});
-  const frame=h("div",{class:"sf-frame glass"},view,note,gnote);
+  const side=h("div",{class:"sf-side"},h("b",{style:"font-size:12px;opacity:.6"},"Favorites"),FAVS.map(f=>h("div",{class:"sf-mi",onclick:()=>go(T(),f[1])},f[0])));
+  const frame=h("div",{class:"sf-frame glass"},side,view,note,gnote);
   const pop=h("div",{class:"sf-pop glass"});
-  w.body.append(tabbar,frame,pop);
+  const menu=h("div",{class:"sf-menu glass"});
+  w.body.append(frame,pop,menu);
+  let zoom=100;
+  function applyZoom(){tabs.forEach(t=>{if(t.iframe)t.iframe.style.zoom=String(zoom/100);});}
+  function openMenu(kind){
+    if(menu.classList.contains("on")&&menu.dataset.kind===kind){menu.classList.remove("on");return;}
+    menu.dataset.kind=kind;menu.innerHTML="";
+    const done=f=>()=>{menu.classList.remove("on");f();};
+    const item=(label,f)=>h("div",{class:"sf-mi",onclick:done(f)},label);
+    if(kind==="tabs"){
+      tabs.forEach(t=>menu.append(item(t.title||"Start Page",()=>{active=t.id;renderTabs();showTab();})));
+      menu.append(h("div",{class:"sf-sep"}),item("New Tab",()=>addTab()));
+    }else{
+      const zl=h("span",null,"Zoom "+zoom+"%");
+      const zb=(t,d)=>h("button",{class:"sf-zb",onclick:e=>{e.stopPropagation();zoom=Math.max(50,Math.min(200,zoom+d));zl.textContent="Zoom "+zoom+"%";applyZoom();}},t);
+      menu.append(
+        item("Hide Distracting Items…",()=>OS.notify({title:"Hide Distracting Items",body:"No distracting items found on this page.",icon:"safari",sound:false})),
+        item("Describe Extension…",()=>describeDialog()),
+        item("Notify Me…",()=>notifyDialog()),
+        h("div",{class:"sf-sep"}),
+        h("div",{class:"sf-mi"},zl,h("span",{class:"sf-zc"},zb("−",-10),zb("+",10))),
+        item("Find on Page…",()=>{const t=T(),q=prompt("Find on Page");if(!q)return;let ok=false;try{ok=t.iframe.contentWindow.find(q);}catch(e){}if(!ok)OS.notify({title:"Find on Page",body:"Nothing found, or this page can't be searched.",icon:"safari",sound:false});}),
+        item("Website Settings…",()=>{const t=T();OS.notify({title:"Website Settings",body:t&&t.url?hostOf(t.url):"No website open",icon:"safari",sound:false});})
+      );
+    }
+    menu.classList.add("on");
+  }
+  const outside=e=>{if(!w.el.isConnected){document.removeEventListener("pointerdown",outside);return;}if(!e.target.closest(".sf-menu,.sf-menu-btn,.sf-ov"))menu.classList.remove("on");};
+  document.addEventListener("pointerdown",outside);
+  function dialog(icon,title,text,body,onDone,doneLabel){
+    const ov=h("div",{class:"sf-ov",onpointerdown:e=>{if(e.target===ov)ov.remove();}});
+    const dlg=h("div",{class:"sf-dlg"},h("div",{class:"sf-dic",html:icon}),h("h3",null,title),text?h("p",null,text):null,body,
+      h("div",{class:"sf-dbtn"},h("button",{class:"sf-b",onclick:()=>ov.remove()},"Cancel"),h("button",{class:"sf-b sf-blue",onclick:()=>{onDone();ov.remove();}},doneLabel||"Done")));
+    ov.append(dlg);w.body.append(ov);const i=dlg.querySelector("input");if(i)setTimeout(()=>i.focus(),30);return ov;
+  }
+  function notifyDialog(){
+    const t=T(),inp=h("input",{class:"sf-fld",placeholder:"What should Safari look for?",spellcheck:"false"});
+    dialog(ic('<path d="M8 2.2a3.7 3.7 0 0 0-3.7 3.7c0 3-1.3 4-1.3 4h10s-1.3-1-1.3-4A3.7 3.7 0 0 0 8 2.2z"/><path d="M6.6 12.4a1.5 1.5 0 0 0 2.8 0"/>',44),"Notify Me","Safari can let you know when a website updates content you're interested in.",
+      h("div",{class:"sf-form"},inp,h("div",{class:"sf-row"},h("span",null,"Check daily at 10:00 AM"))),
+      ()=>{try{const k="mw.safari.notify";const l=JSON.parse(localStorage.getItem(k)||"[]");l.push({url:t&&t.url||"",host:t&&t.url?hostOf(t.url):"",look:inp.value.trim(),time:"10:00",created:Date.now()});localStorage.setItem(k,JSON.stringify(l));}catch(e){}});
+  }
+  function describeDialog(){
+    let sel="Boost Productivity";const cats=["Boost Productivity","Improve Focus","Get Creative","Develop & Design"];
+    const rows=cats.map(c=>h("div",{class:"sf-cat"+(c===sel?" on":""),onclick:()=>{sel=c;rows.forEach(r=>r.classList.toggle("on",r.dataset.c===c));}},c));rows.forEach((r,i)=>r.dataset.c=cats[i]);
+    const inp=h("input",{class:"sf-fld",placeholder:"Describe the extension you're looking for",spellcheck:"false"});
+    dialog(ic('<path d="M6 2.5h4v2.2a1.3 1.3 0 1 1 0 2.6V9.5H6.6a1.3 1.3 0 1 0-2.6 0H2.5v-4H4.7"/><path d="M2.5 9.5v4h7"/>',44),"Describe Extension","Pick a category and tell Safari what you want an extension to do.",h("div",{class:"sf-form"},h("div",{class:"sf-cats"},rows),inp),()=>{});
+  }
+  function setFav(t){const hst=t&&t.url?hostOf(t.url):"";fav.textContent=hst?hst[0].toUpperCase():"";fav.style.background=hst?(FAVS.find(f=>hostOf(f[1])===hst)||[0,0,0,"hsl("+([...hst].reduce((a,c)=>a+c.charCodeAt(0),0)%360)+",60%,55%)"])[3]:"rgba(0,0,0,.15)";fav.style.display=hst?"grid":"none";}
   w.body.style.flexDirection="column";w.body.style.position="relative";
 
   const T=()=>tabs.find(t=>t.id===active);
@@ -72,7 +126,7 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
   }
   function renderTabs(){
     tabbar.innerHTML="";
-    tabs.forEach(t=>tabbar.append(h("div",{class:"sf-tab"+(t.id===active?" on":""),"data-id":t.id,onpointerdown:e=>tabDown(e,t.id)},h("span",{class:"t"},t.title||"Start Page"),h("span",{class:"x",onclick:e=>{e.stopPropagation();closeTab(t.id);}},"✕"))));
+    tabs.forEach(t=>tabbar.append(h("div",{class:"sf-tab"+(t.id===active?" on":""),"data-id":t.id,onpointerdown:e=>tabDown(e,t.id)},h("span",{class:"st",html:ic(STAR,11)}),h("span",{class:"t"},t.title||"Start Page"),h("span",{class:"x",onclick:e=>{e.stopPropagation();closeTab(t.id);}},"✕"))));
   }
 
   /* ---- tab adoption between windows (tear-off / move) ---- */
@@ -168,7 +222,7 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
       h("p",{class:"muted sf-hint",style:"margin-top:28px;max-width:520px;line-height:1.5"}));view.append(st);}}
     else if(st)st.remove();
     const hint=$(".sf-hint",view);if(hint)hint.textContent=proxied()?"Pages load through the Scramjet proxy running on your server, so sites that block iframes still work.":(P.state.checked?"Direct mode: pages load in a plain iframe. Sites that forbid embedding (Google, YouTube, GitHub…) will show blank — connect the proxy server for those.":"Checking for a proxy server…");
-    url.value=t.url||"";
+    url.value=document.activeElement===url?(t.url||""):(t.url?hostOf(t.url):"");setFav(t);applyZoom();
     back.disabled=!(t.hi>0);fwd.disabled=!(t.hi<t.history.length-1);
     updateNote();updateGnote();
   }
@@ -212,7 +266,8 @@ WM.register({id:"safari",name:"Safari",w:1020,h:660,toolbar:true,bare:true,mount
   }
   function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"");}catch(e){return u;}}
   url.addEventListener("keydown",e=>{if(e.key==="Enter"){go(T(),url.value);url.blur();}});
-  url.addEventListener("focus",()=>setTimeout(()=>url.select(),0));
+  url.addEventListener("focus",()=>{const t=T();if(t&&t.url)url.value=t.url;setTimeout(()=>url.select(),0);});
+  url.addEventListener("blur",()=>{const t=T();url.value=t&&t.url?hostOf(t.url):"";});
   function onMsg(e){
     const d=e.data;if(!d||d.mw!==true)return;const t=tabs.find(x=>x.id===d.tab);if(!t||!t.iframe||e.source!==t.iframe.contentWindow)return;
     if(d.type==="ready"){t.ready=true;}

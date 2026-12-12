@@ -2,12 +2,14 @@
 (function(){
 const root=document.documentElement;const HOME_P="/Users/you";
 const WALLPAPERS=[
-  {id:"bakerbeach",name:"Golden Gate",cat:"landscape",file:"assets/wallpapers/golden-gate-baker-beach.jpg",w:2560,h:1707},
-  {id:"mac27-light",name:"macOS 27 Light",cat:"mac27",file:"assets/wallpapers/macos27-light.jpg",thumb:"assets/wallpapers/macos27-light-thumb.jpg",w:2560,h:1599},
-  {id:"mac27-dark",name:"macOS 27 Dark",cat:"mac27",file:"assets/wallpapers/macos27-dark.webp",thumb:"assets/wallpapers/macos27-dark-thumb.jpg",w:2560,h:1765,dark:true},
-  {id:"mac27-auto",name:"Automatic",cat:"mac27",auto:true,file:"assets/wallpapers/macos27-light.jpg",w:2560,h:1599}];
-const defaults={wallpaper:"bakerbeach",theme:"light",dockSize:50,magnify:true,autohide:false,brightness:100,volume:70,dnd:false,name:"Qyxeley",proxyServer:"",wifi:true,wifiName:"Home",bluetooth:true,airdrop:true,accent:"#0a84ff",menubar:{},customWallpapers:[],notifications:true};
+  {id:"mac27-light",name:"Golden Gate Light",cat:"mac27",file:"assets/wallpapers/macos27-light.jpg",thumb:"assets/wallpapers/macos27-light-thumb.jpg",w:2560,h:1599},
+  {id:"mac27-dark",name:"Golden Gate Dark",cat:"mac27",file:"assets/wallpapers/macos27-dark.webp",thumb:"assets/wallpapers/macos27-dark-thumb.jpg",w:2560,h:1765,dark:true},
+  {id:"mac27-auto",name:"Golden Gate Automatic",cat:"mac27",auto:true,file:"assets/wallpapers/macos27-light.jpg",w:2560,h:1599}];
+const defaults={wallpaper:"mac27-light",iconStyle:"auto",theme:"light",dockSize:48,magnify:true,autohide:false,brightness:100,volume:70,dnd:false,name:"Qyxeley",proxyServer:"",wifi:true,wifiName:"Home",bluetooth:true,airdrop:true,accent:"#0a84ff",menubar:{},customWallpapers:[],notifications:true};
 const settings=Object.assign({},defaults,Store.get("settings",{}));
+if(settings.wallpaper==="bakerbeach")settings.wallpaper="mac27-light"; /* old bridge-photo wallpaper was removed */
+if(settings.dockSize===50)settings.dockSize=48;
+if(!["auto","light","dark"].includes(settings.iconStyle))settings.iconStyle="auto";
 const save=()=>Store.set("settings",settings);
 const OS={settings,WALLPAPERS,saveSettings:save};
 window.OS=OS;
@@ -20,12 +22,13 @@ OS.resolveWallpaper=w=>w&&w.auto?WALLPAPERS.find(x=>x.id===(OS.autoIsNight()?"ma
 OS.currentWallpaper=function(){const w=OS.resolveWallpaper(WALLPAPERS.find(x=>x.id===settings.wallpaper));return w||WALLPAPERS[0];};
 OS.setWallpaper=async function(id){
   let w=OS.resolveWallpaper(WALLPAPERS.find(x=>x.id===id));
-  if(!w)w=WALLPAPERS.find(x=>x.id==="bakerbeach")||WALLPAPERS[0]; /* removed/unknown choice -> Golden Gate */
+  if(!w)w=WALLPAPERS.find(x=>x.id==="mac27-light")||WALLPAPERS[0]; /* removed/unknown choice -> Golden Gate Light */
   settings.wallpaper=(id==="mac27-auto")?"mac27-auto":w.id;save();
   root.classList.toggle("wp-dark",!!w.dark);
   root.style.setProperty("--wp",'url("'+(w.file.startsWith("blob:")?w.file:absUrl(w.file))+'")');
   Glass.setWallpaperSize(w.w||1600,w.h||900);Glass.syncAll();OS.emit("wallpaper");if(window.Icons&&Icons.refresh)Icons.refresh();
 };
+OS.setIconStyle=function(v){settings.iconStyle=v;save();if(window.Icons&&Icons.refresh)Icons.refresh();};
 OS.addCustomWallpaper=async function(file){
   const url=URL.createObjectURL(file);
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
@@ -305,9 +308,9 @@ OS.accountName=()=>window.Account&&Account.user?Account.user.name:null;
 OS.int={gl,save,settings,ccClose,timerPop,screenshot,closeMenus,renderMenubar,batInfo:()=>batInfo};
 
 /* ---------- Dock ---------- */
-const DOCK=["finder","launchpad","siri","safari","messages","discord","mail","maps","photos","facetime","phone","calendar","contacts","reminders","notes","tv","music","spotify","minecraft","doom","slimerancher","helloneighbor","iphone-mirroring","appstore","settings"];
+const DOCK=["finder","launchpad","safari","messages","mail","maps","photos","facetime","phone","calendar","contacts","reminders","notes","tv","music","photobooth","appstore","settings"];
 function iconName(id){return id;}
-OS.dockList=function(){const saved=Store.get("dockApps",null);const base=Array.isArray(saved)?saved.filter(id=>WM.apps[id]):DOCK.slice();return base;};
+OS.dockList=function(){if(Store.get("dockVer",0)<2){Store.set("dockApps",null);Store.set("dockVer",2);}const saved=Store.get("dockApps",null);const base=Array.isArray(saved)?saved.filter(id=>WM.apps[id]):DOCK.slice();return base;};
 OS.dockHas=id=>OS.dockList().includes(id);
 OS.setDockHas=function(id,on){let l=OS.dockList().slice();if(on&&!l.includes(id))l.push(id);if(!on)l=l.filter(x=>x!==id);Store.set("dockApps",l);buildDock();};
 function buildDock(){

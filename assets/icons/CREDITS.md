@@ -73,3 +73,6 @@ Additional icons (Launchpad / Utilities / Apps), also from https://macosicons.co
 | shortcuts.png | Shortcuts | macOSicons | 9H0CNkc1dR |
 | textedit.png | TextEdit | Agent David | jESWuSSH9E |
 | printcenter.png | Print | Hugo | 6jUaHfndfE |
+
+## Dark-mode icons (assets/icons/dark/) and Photo Booth
+Downloaded from macosicons.com (lowResPng), trimmed and re-centred on the macOS icon grid. Each belongs to its uploader. Photo Booth (classic red photo strip): "photo booth" by shutupshivam, fDSKuTyeDn. Dark set: App Store/Calculator/FaceTime/Find My/Mail/Maps/Notes/Photos/Settings/Weather by kingkwahli (iOS 18 Dark); Finder/Messages/Safari/Contacts by Justanotherguy (Pure Dark); Preview/Reminders/TextEdit by Browser War Vet (Pure Dark); Discord designer_26.2; Launchpad tungsonnn; Music Mancerrss; Phone stevenumber1; Siri Monet23; Spotify wonki; Terminal lemberg89. Calendar (live date), TV, Clock and Photo Booth keep their light icon in dark style.
