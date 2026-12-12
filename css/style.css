@@ -1325,3 +1325,38 @@ html.no-refraction #dock>.glass-bg{filter:blur(calc(var(--dock-gt, 0) * 5px))}
 #dock>.dock-sheen::before{background:radial-gradient(260px 2px at var(--sx) 0,rgba(255,255,255,.95),rgba(255,255,255,0) 100%),radial-gradient(140px 30px at var(--sx) 0,rgba(255,255,255,.35),rgba(255,255,255,0) 100%)}
 #dock>.dock-sheen::after{background:radial-gradient(60% 100% at 50% 100%,rgba(255,255,255,.3),rgba(255,255,255,0) 78%)}
 
+
+/* ===== Icon & widget style: Clear / Tinted (macOS 26/27 Appearance) ===== */
+html.icon-clear,html.icon-tinted{--sty-fill:rgba(255,255,255,calc(.10 + .22 * var(--glass-alpha)));--sty-glyph:grayscale(1) brightness(1.12) contrast(1.05)}
+html.icon-tinted{--sty-fill:color-mix(in srgb,var(--icon-tint,#5e8fd6) calc(30% + 40% * var(--glass-alpha)),rgba(255,255,255,.12))}
+html.icon-clear .dock-item>div:not(.tip):not(.dot):not(.badge),html.icon-tinted .dock-item>div:not(.tip):not(.dot):not(.badge),
+html.icon-clear .lp-ic,html.icon-tinted .lp-ic,html.icon-clear .di-ic,html.icon-tinted .di-ic{
+  position:relative;border-radius:22.5%;overflow:hidden;isolation:isolate;
+  background:var(--sty-fill);
+  -webkit-backdrop-filter:blur(calc(6px + 10px * var(--glass-alpha))) saturate(170%);backdrop-filter:blur(calc(6px + 10px * var(--glass-alpha))) saturate(170%);
+  border:1px solid rgba(255,255,255,.42);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 10px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,0,0,.10),0 3px 10px rgba(0,0,0,.16);
+}
+html.icon-clear .dock-item img,html.icon-tinted .dock-item img,html.icon-clear .lp-ic img,html.icon-tinted .lp-ic img,html.icon-clear .di-ic img,html.icon-tinted .di-ic img,
+html.icon-clear .lp-ic svg,html.icon-tinted .lp-ic svg,html.icon-clear .dock-item>div>svg,html.icon-tinted .dock-item>div>svg{
+  filter:var(--sty-glyph) drop-shadow(0 1px 1px rgba(0,0,0,.25))!important;opacity:.94;
+}
+html.icon-clear .ic-clock svg,html.icon-tinted .ic-clock svg{filter:none!important}
+html.icon-clear .ic-clock img,html.icon-tinted .ic-clock img{opacity:0}
+html.icon-clear #desk-widgets .dw,html.icon-tinted #desk-widgets .dw,
+html.icon-clear .wg-prev .dw,html.icon-tinted .wg-prev .dw{
+  background:var(--sty-fill)!important;color:#fff!important;
+  -webkit-backdrop-filter:blur(calc(8px + 12px * var(--glass-alpha))) saturate(170%);backdrop-filter:blur(calc(8px + 12px * var(--glass-alpha))) saturate(170%);
+  border:1px solid rgba(255,255,255,.40);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 14px rgba(255,255,255,.18),inset 0 -1px 1px rgba(0,0,0,.10),0 6px 18px rgba(0,0,0,.16);
+}
+html.icon-clear #desk-widgets .dw>.glass-tint,html.icon-tinted #desk-widgets .dw>.glass-tint,
+html.icon-clear #desk-widgets .dw>.glass-bg,html.icon-tinted #desk-widgets .dw>.glass-bg{display:none!important}
+html.icon-clear .dw.w-photo,html.icon-tinted .dw.w-photo{background-image:none!important}
+html.icon-clear :is(.cs-mon,.cs-g,.cs-g span,.cs-g .dow,.cal-wd,.cal-dn,.cal-ev,.cal-grid,.cal-grid span,.dw-hd,.dw-sub,.dw-li,.rem-hd,.rem-hd b,.notes-hd,.notes-bd,.city,.temp,.cond,.hl,.dw-big,.dw-dig,.wc-c span,.wc-c small),
+html.icon-tinted :is(.cs-mon,.cs-g,.cs-g span,.cs-g .dow,.cal-wd,.cal-dn,.cal-ev,.cal-grid,.cal-grid span,.dw-hd,.dw-sub,.dw-li,.rem-hd,.rem-hd b,.notes-hd,.notes-bd,.city,.temp,.cond,.hl,.dw-big,.dw-dig,.wc-c span,.wc-c small){color:#fff!important}
+html.icon-clear .cs-g .today,html.icon-tinted .cs-g .today,html.icon-clear .cal-grid .today,html.icon-tinted .cal-grid .today{background:rgba(255,255,255,.92);color:#1d1d1f!important}
+html.icon-clear .notes-hd,html.icon-tinted .notes-hd{background:rgba(255,255,255,.18)}
+html.icon-clear .dw-analog,html.icon-tinted .dw-analog,html.icon-clear .dw-mini,html.icon-tinted .dw-mini{filter:brightness(0) invert(1);opacity:.92}
+html.icon-clear .dw-li i,html.icon-tinted .dw-li i{border-color:#fff}
+

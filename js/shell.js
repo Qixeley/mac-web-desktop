@@ -2,14 +2,14 @@
 (function(){
 const root=document.documentElement;const HOME_P="/Users/you";
 const WALLPAPERS=[
-  {id:"mac27-light",name:"Golden Gate Light",cat:"mac27",file:"assets/wallpapers/macos27-light.jpg",thumb:"assets/wallpapers/macos27-light-thumb.jpg",w:2560,h:1599},
-  {id:"mac27-dark",name:"Golden Gate Dark",cat:"mac27",file:"assets/wallpapers/macos27-dark.webp",thumb:"assets/wallpapers/macos27-dark-thumb.jpg",w:2560,h:1765,dark:true},
-  {id:"mac27-auto",name:"Golden Gate Automatic",cat:"mac27",auto:true,file:"assets/wallpapers/macos27-light.jpg",w:2560,h:1599}];
+  {id:"mac27-light",name:"Golden Gate Light",cat:"mac27",file:"assets/wallpapers/macos27-light-hd.webp",small:"assets/wallpapers/macos27-light-hd-1920.webp",thumb:"assets/wallpapers/macos27-light-thumb.jpg",w:3840,h:2647},
+  {id:"mac27-dark",name:"Golden Gate Dark",cat:"mac27",file:"assets/wallpapers/macos27-dark-hd.webp",small:"assets/wallpapers/macos27-dark-hd-1920.webp",thumb:"assets/wallpapers/macos27-dark-thumb.jpg",w:3840,h:2647,dark:true,dark:true},
+  {id:"mac27-auto",name:"Golden Gate Automatic",cat:"mac27",auto:true,file:"assets/wallpapers/macos27-light-hd.webp",small:"assets/wallpapers/macos27-light-hd-1920.webp",w:3840,h:2647}];
 const defaults={wallpaper:"mac27-light",iconStyle:"auto",theme:"light",dockSize:48,magnify:true,autohide:false,brightness:100,volume:70,dnd:false,name:"Qyxeley",proxyServer:"",wifi:true,wifiName:"Home",bluetooth:true,airdrop:true,accent:"#0a84ff",menubar:{},customWallpapers:[],notifications:true};
 const settings=Object.assign({},defaults,Store.get("settings",{}));
 if(settings.wallpaper==="bakerbeach")settings.wallpaper="mac27-light"; /* old bridge-photo wallpaper was removed */
 if(settings.dockSize===50)settings.dockSize=48;
-if(!["auto","light","dark"].includes(settings.iconStyle))settings.iconStyle="auto";
+if(!["auto","light","dark","clear","tinted"].includes(settings.iconStyle))settings.iconStyle="auto";
 const save=()=>Store.set("settings",settings);
 const OS={settings,WALLPAPERS,saveSettings:save};
 window.OS=OS;
@@ -25,10 +25,12 @@ OS.setWallpaper=async function(id){
   if(!w)w=WALLPAPERS.find(x=>x.id==="mac27-light")||WALLPAPERS[0]; /* removed/unknown choice -> Golden Gate Light */
   settings.wallpaper=(id==="mac27-auto")?"mac27-auto":w.id;save();
   root.classList.toggle("wp-dark",!!w.dark);
-  root.style.setProperty("--wp",'url("'+(w.file.startsWith("blob:")?w.file:absUrl(w.file))+'")');
+  root.style.setProperty("--wp",w.file.startsWith("blob:")?'url("'+w.file+'")':(w.small?'image-set(url("'+absUrl(w.small)+'") 1x, url("'+absUrl(w.file)+'") 2x)':'url("'+absUrl(w.file)+'")'));
   Glass.setWallpaperSize(w.w||1600,w.h||900);Glass.syncAll();OS.emit("wallpaper");if(window.Icons&&Icons.refresh)Icons.refresh();
 };
-OS.setIconStyle=function(v){settings.iconStyle=v;save();if(window.Icons&&Icons.refresh)Icons.refresh();};
+OS.applyIconStyle=function(){const st=settings.iconStyle||"auto";root.classList.toggle("icon-clear",st==="clear");root.classList.toggle("icon-tinted",st==="tinted");root.style.setProperty("--icon-tint",settings.iconTint||"#5e8fd6");};
+OS.setIconTint=function(c){settings.iconTint=c;save();OS.applyIconStyle();};
+OS.setIconStyle=function(v){settings.iconStyle=v;save();OS.applyIconStyle();if(window.Icons&&Icons.refresh)Icons.refresh();};
 OS.addCustomWallpaper=async function(file){
   const url=URL.createObjectURL(file);
   const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
@@ -496,7 +498,7 @@ addEventListener("keydown",e=>{
 /* ---------- init ---------- */
 function init(){
   setInterval(()=>{if(settings.wallpaper==="mac27-auto"){const want=OS.autoIsNight();if(want!==root.classList.contains("wp-dark"))OS.setWallpaper("mac27-auto");}},60000);
-  OS.setWallpaper(settings.wallpaper);OS.setTheme(settings.theme);OS.setDock();OS.setBrightness(settings.brightness);OS.setAccent(settings.accent);OS.setAutohide(settings.autohide);if(window.Player)Player.setVolume(settings.volume);
+  OS.applyIconStyle();OS.setWallpaper(settings.wallpaper);OS.setTheme(settings.theme);OS.setDock();OS.setBrightness(settings.brightness);OS.setAccent(settings.accent);OS.setAutohide(settings.autohide);if(window.Player)Player.setVolume(settings.volume);
   {const z=h('div',{id:'dock-zone'});document.body.append(z);z.addEventListener('pointerenter',()=>root.classList.add('dock-peek'));$('#dock-wrap').addEventListener('pointerleave',()=>root.classList.remove('dock-peek'));}
   Glass.init();
   buildWidgets();renderMenubar();buildDock();setupMagnify();setupSpotlight();
