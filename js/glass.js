@@ -55,7 +55,7 @@ function lensMap(w,h,r,dock){
   const k=(w*h>140000)?.5:1, cw=Math.max(2,Math.round(w*k)), ch=Math.max(2,Math.round(h*k));
   const c=document.createElement("canvas"); c.width=cw; c.height=ch;
   const g=c.getContext("2d"), img=g.createImageData(cw,ch), d=img.data;
-  const rr=Math.min(r*k,Math.min(cw,ch)/2), b=dock?Math.min(Math.min(cw,ch)*.5,34*k):Math.min(34*k,Math.min(cw,ch)*.4);
+  const rr=Math.min(r*k,Math.min(cw,ch)/2), b=dock?Math.min(Math.min(cw,ch)*.5,26*k):Math.min(34*k,Math.min(cw,ch)*.4);
   const hx=cw/2, hy=ch/2, ex=hx-rr, ey=hy-rr;
   for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){
     const px=x+.5-hx, py=y+.5-hy, qx=Math.abs(px)-ex, qy=Math.abs(py)-ey;
@@ -64,7 +64,7 @@ function lensMap(w,h,r,dock){
     else if(qx>qy){sd=qx-rr;nx=Math.sign(px);ny=0;} else {sd=qy-rr;nx=0;ny=Math.sign(py);}
     const depth=-sd, i=(y*cw+x)*4;
     let vx=0,vy=0;
-    if(depth>=0&&depth<b){let f=Math.pow(1-depth/b,dock?1.8:2.2);if(dock){const end=Math.max(0,Math.min(1,(Math.abs(px)-(hx-64*k))/(64*k)));f=Math.min(1,f*(1+1.1*end*end));}vx=-nx*f;vy=-ny*f;}
+    if(depth>=0&&depth<b){let f=dock?Math.pow(1-depth/b,3.2):Math.pow(1-depth/b,2.2);if(dock){const end=Math.max(0,Math.min(1,(Math.abs(px)-(hx-64*k))/(64*k)));f=Math.min(1,f*(1+1.1*end*end));}vx=-nx*f;vy=-ny*f;}
     d[i]=Math.round(128+127*vx);d[i+1]=Math.round(128+127*vy);d[i+2]=128;d[i+3]=255;
   }
   g.putImageData(img,0,0);
@@ -96,7 +96,7 @@ function rebuild(n,it,force){
   const key=w+"x"+h+"x"+Math.round(r); if(!force&&key===it.key)return; it.key=key;
   const url=lensMap(w,h,r,it.dock);
   it.img.setAttribute("href",url); it.img.setAttributeNS(XL,"xlink:href",url);
-  it.bg.style.filter="url(#"+it.fid+") blur(var(--glass-clone-blur))";
+  it.bg.style.filter="url(#"+it.fid+") blur("+(it.dock?"calc(var(--dock-gt, 0) * 5px)":"var(--glass-clone-blur)")+")";
 }
 function attach(n){
   if(items.has(n)||n.querySelector(":scope>.glass-bg"))return;
@@ -113,13 +113,13 @@ function attach(n){
     f.appendChild(img);it.ds=[];it.dock=n.classList.contains("glass-dock");
     if(it.dock){ // edge-weighted lens + chromatic fringing: three displacement maps, one per colour channel, screen-blended
       const chans=["1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0","0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0","0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0"];
-      [1,1.07,1.15].forEach((m,i)=>{const d=mk("feDisplacementMap",{"in":"SourceGraphic",in2:"map",scale:(scale*m*1.55).toFixed(1),xChannelSelector:"R",yChannelSelector:"G",result:"d"+i});f.appendChild(d);f.appendChild(mk("feColorMatrix",{"in":"d"+i,type:"matrix",values:chans[i],result:"c"+i}));it.ds.push({el:d,m:m*1.55});});
+      [1,1.08,1.17].forEach((m,i)=>{const d=mk("feDisplacementMap",{"in":"SourceGraphic",in2:"map",scale:(scale*m*3.2).toFixed(1),xChannelSelector:"R",yChannelSelector:"G",result:"d"+i});f.appendChild(d);f.appendChild(mk("feColorMatrix",{"in":"d"+i,type:"matrix",values:chans[i],result:"c"+i}));it.ds.push({el:d,m:m*3.2});});
       f.appendChild(mk("feBlend",{"in":"c0",in2:"c1",mode:"screen",result:"rg"}));f.appendChild(mk("feBlend",{"in":"rg",in2:"c2",mode:"screen"}));
     }else{
       const disp=mk("feDisplacementMap",{"in":"SourceGraphic",in2:"map",scale:scale.toFixed(1),xChannelSelector:"R",yChannelSelector:"G"});f.appendChild(disp);it.ds.push({el:disp,m:1});
     }
     defs.appendChild(f);
-    it.f=f;it.img=img;
+    it.f=f;it.img=img;if(it.dock)n.style.setProperty("--dock-fid",fid);
     it.ro=new ResizeObserver(()=>{clearTimeout(it.to);it.to=setTimeout(()=>{rebuild(n,it);place(n,it);},it.key?120:0);});
     it.ro.observe(n);
   }

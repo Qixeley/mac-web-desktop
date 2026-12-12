@@ -1307,3 +1307,21 @@ html.wg-edit .wg-pvw,html.wg-edit .wg-prev .dw{animation:none!important}
 .ic-clock g{transform-origin:128px 128px}
 .ic-clock .ck-s{transition:transform .22s cubic-bezier(.3,1.7,.5,1)}
 
+
+/* ===== Dock: clear, refractive Liquid Glass (Apple Clear style) ===== */
+#dock{
+  --dock-gt:clamp(0,(var(--glass-alpha) - .72) / .10,1); /* stays clear until the slider nears Tinted */
+  --dock-blur:calc(3px + 11px * var(--dock-gt));
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 14px rgba(255,255,255,.28),inset 0 -1px 1px rgba(0,0,0,.1),0 10px 30px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:blur(var(--dock-blur)) saturate(160%);
+  backdrop-filter:blur(var(--dock-blur)) saturate(160%);
+}
+#dock>.glass-tint{background:rgba(255,255,255,calc(.14 + .48 * var(--dock-gt)))}
+#dock>.glass-bg{opacity:1}
+html.no-refraction #dock>.glass-bg{filter:blur(calc(var(--dock-gt, 0) * 5px))}
+#dock::before{box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 14px rgba(255,255,255,.28),inset 0 -1px 1px rgba(0,0,0,.1)}
+#dock::after{padding:1.5px;background:linear-gradient(135deg,rgba(255,255,255,1) 0%,rgba(255,255,255,.15) 32%,rgba(255,255,255,.05) 66%,rgba(255,255,255,.6) 100%)}
+#dock>.dock-sheen::before{background:radial-gradient(260px 2px at var(--sx) 0,rgba(255,255,255,.95),rgba(255,255,255,0) 100%),radial-gradient(140px 30px at var(--sx) 0,rgba(255,255,255,.35),rgba(255,255,255,0) 100%)}
+#dock>.dock-sheen::after{background:radial-gradient(60% 100% at 50% 100%,rgba(255,255,255,.3),rgba(255,255,255,0) 78%)}
+
