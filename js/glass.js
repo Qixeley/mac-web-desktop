@@ -9,7 +9,7 @@
 (function(){
 const NS="http://www.w3.org/2000/svg", XL="http://www.w3.org/1999/xlink";
 const KEY="mw.glass2";
-const DEFAULT_T=0.8246;           // rgba(255,255,255,0.72) chrome
+const DEFAULT_T=0.35;            // clearer default: alpha ~0.45, blur ~10px. Range -1 (Ultra Clear) .. 1 (Tinted)           // rgba(255,255,255,0.72) chrome
 const defs=document.getElementById("lg-defs");
 const items=new Map(); let uid=0, t=DEFAULT_T, scale=45;
 const root=document.documentElement;
@@ -25,14 +25,15 @@ let wpSize={w:1600,h:900};
 /* Ultraclear (t=0): alpha .25, displacement scale 45.  Tinted (t=1): alpha .82, blur 24px, weak displacement. */
 function apply(){
   const s=root.style;
-  const alpha=lerp(.25,.82,t), blur=lerp(18,24,t);
-  scale=lerp(45,8,t);
+  const seg=(a,b,c,u)=>u<0?lerp(a,b,u+1):lerp(b,c,u); // u=-1 Ultra Clear, 0 Ultraclear, 1 Tinted
+  const alpha=seg(.08,.25,.82,t), blur=seg(3,7,17,t);
+  scale=seg(55,45,8,t);
   s.setProperty("--glass-alpha",alpha.toFixed(3));
   s.setProperty("--glass-blur",blur.toFixed(2)+"px");
   s.setProperty("--glass-scale",scale.toFixed(1));
   s.setProperty("--disp-scale",scale.toFixed(1));
   s.setProperty("--ga-up",Math.min(.96,alpha+.12).toFixed(3));s.setProperty("--ga-mid",(alpha*.7).toFixed(3));s.setProperty("--ga-cc",(alpha*.6).toFixed(3));
-  s.setProperty("--glass-clone-op",lerp(.95,.55,t).toFixed(3));
+  s.setProperty("--glass-clone-op",seg(.98,.95,.55,t).toFixed(3));
   s.setProperty("--glass-clone-blur",lerp(0,2.5,t).toFixed(2)+"px");
   root.dataset.glassT=t.toFixed(3);
   items.forEach(it=>{ (it.ds||[]).forEach(d=>d.el.setAttribute("scale",(scale*d.m).toFixed(1))); });
@@ -132,9 +133,9 @@ function unscan(node){if(node.nodeType!==1)return;if(items.has(node))detach(node
 new MutationObserver(ms=>{for(const m of ms){m.addedNodes.forEach(scan);m.removedNodes.forEach(n=>{if(!n.isConnected)unscan(n);});}}).observe(document.documentElement,{childList:true,subtree:true});
 addEventListener("resize",()=>{clearTimeout(Glass._rt);Glass._rt=setTimeout(()=>{layoutWp();syncAll();},50);});
 
-function set(v,save){t=Math.max(0,Math.min(1,v));apply();document.querySelectorAll("input[data-glass]").forEach(r=>{r.value=Math.round(t*1000);r.style.setProperty("--p",(t*100).toFixed(1)+"%");});if(save!==false){try{localStorage.setItem(KEY,String(t));}catch(e){}}}
+function set(v,save){t=Math.max(-1,Math.min(1,v));apply();document.querySelectorAll("input[data-glass]").forEach(r=>{r.value=Math.round(t*1000);r.style.setProperty("--p",((t+1)*50).toFixed(1)+"%");});if(save!==false){try{localStorage.setItem(KEY,String(t));}catch(e){}}}
 function init(){
-  try{const s=parseFloat(localStorage.getItem(KEY));if(!isNaN(s))t=s;}catch(e){}
+  try{const s=parseFloat(localStorage.getItem(KEY));if(!isNaN(s))t=(s>=0.8&&s<=0.85)?DEFAULT_T:s;}catch(e){} /* old frosted default -> clearer default */
   layoutWp();
   document.querySelectorAll(".glass").forEach(attach);
   apply();

@@ -118,11 +118,11 @@ WM.register({id:"settings",name:"System Settings",w:960,h:700,toolbar:true,bare:
       grp(h("div",{class:"set-pad"},h("b",null,"Accent color"),h("div",{class:"acc-row"},ACCENTS.map(a=>h("i",{class:"acc"+((S.accent||"#0a84ff")===a[0]?" sel":""),title:a[1],style:"background:"+a[0],onclick:()=>{OS.setAccent(a[0]);show("appearance",false);}}))))),
       sec("Liquid Glass"),glassCard());return f;};
   function glassCard(){
-    const lab=t=>t<.04?"Ultraclear":t>.96?"Tinted":Math.round(t*100)+"%";
+    const lab=t=>t<-.96?"Ultra Clear":Math.abs(t)<.04?"Ultraclear":t>.96?"Tinted":Math.round((t+1)*50)+"%";
     const val=h("span",{class:"gl-val"},lab(Glass.get()));
-    const r=h("input",{id:"glass-range","data-glass":"",class:"gl-range",type:"range",min:0,max:1000,step:1,value:Math.round(Glass.get()*1000),"aria-label":"Liquid Glass",style:"--p:"+(Glass.get()*100).toFixed(1)+"%",oninput:e=>{Glass.set(e.target.value/1000);val.textContent=lab(Glass.get());}});
-    return grp(h("div",{class:"set-pad gl-row"},h("div",{class:"gl-top"},h("b",null,"Liquid Glass"),val),r,h("div",{class:"gl-labels"},h("span",null,"Ultraclear"),h("span",null,"Tinted")),
-      h("p",{class:"muted",style:"font-size:12px;margin:10px 0 0;line-height:1.45"},"Changes windows, the Dock, menus and Control Center as you drag. Ultraclear: glass alpha 0.25 with strong edge refraction. Tinted: alpha 0.82 and 24px blur.")));}
+    const r=h("input",{id:"glass-range","data-glass":"",class:"gl-range",type:"range",min:-1000,max:1000,step:1,value:Math.round(Glass.get()*1000),"aria-label":"Liquid Glass",style:"--p:"+((Glass.get()+1)*50).toFixed(1)+"%",oninput:e=>{Glass.set(e.target.value/1000);val.textContent=lab(Glass.get());}});
+    return grp(h("div",{class:"set-pad gl-row"},h("div",{class:"gl-top"},h("b",null,"Liquid Glass"),val),r,h("div",{class:"gl-labels",style:"justify-content:space-between"},h("span",null,"Ultra Clear"),h("span",null,"Ultraclear"),h("span",null,"Tinted")),
+      h("p",{class:"muted",style:"font-size:12px;margin:10px 0 0;line-height:1.45"},"Changes windows, the Dock, menus and Control Center as you drag. Ultra Clear: alpha 0.08, 3px blur, strongest refraction. Ultraclear: glass alpha 0.25 with strong edge refraction. Tinted: alpha 0.82 and 24px blur.")));}
   P.glass=()=>{const f=document.createDocumentFragment();f.append(hero("glass","Liquid Glass","Tune the glass material used by the menu bar, dock, windows and widgets."),glassCard(),grp(row({label:"Glass layers on screen",right:h("span",{class:"val"},String(Glass.count()))}),row({label:"Refraction",right:h("span",{class:"val"},Glass.canvasOK?"SVG feDisplacementMap":"Unavailable (blur only)")})));return f;};
   P.dock=()=>{const f=document.createDocumentFragment();f.append(hero("dock","Desktop & Dock","Size, magnification and hiding of the Dock."),
     grp(row({label:"Size",right:slider(32,72,()=>S.dockSize,v=>OS.setDock(v))}),row({label:"Magnification",right:tg(()=>S.magnify,v=>OS.setDock(null,v))}),row({label:"Automatically hide and show the Dock",right:tg(()=>S.autohide,v=>OS.setAutohide(v))})));return f;};

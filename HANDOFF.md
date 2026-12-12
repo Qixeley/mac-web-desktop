@@ -113,3 +113,9 @@ Results above are from the last run in this session, after the wallpaper restric
 - Repo now also at https://github.com/jewboy065-ai/mac-web-desktop (has .github/workflows/render-deploy.yml + RENDER_DEPLOY_HOOK secret, auto-deploys). Render service still builds from Qixeley/mac-web-desktop; switch repo in Render settings.
 - TODO next: (1) HD/full-res Golden Gate (macOS 27) wallpapers. (2) Research macOS 27 widget/icon appearance — add a Clear (Liquid Glass) style in Settings › Appearance that makes all widgets and icons clear glass.
 - Known gaps: Find on Page can't search proxied pages; Clock face hand-drawn; Chess record line wrap.
+
+## Update Dec 12, 2026 (5:20 PM CT) — clearer glass, Chess fix
+- Liquid Glass clearer by default: slider range is now -1 (Ultra Clear) .. 1 (Tinted). Default t=0.35 → alpha 0.45, blur 10.5px, saturate 180%, refraction kept. Ultra Clear (t=-1) → alpha 0.08, blur 3px, displacement 55. Saved old frosted default (0.80–0.85) migrates to the new default. Settings › Appearance › Liquid Glass labels: Ultra Clear / Ultraclear / Tinted.
+- Chess: legal-move squares used class "tg", which collided with the global toggle-switch rule (.tg{width:38px;height:22px}) in css/style.css, shrinking e3/e4 and letting the background show through. Renamed to "ch-tg"; dots centered and kept round. Board and squares now have solid opaque wood backgrounds and no backdrop-filter.
+- Slime Rancher NOT installed: https://litter.catbox.moe/ru62txhpulh6kexm.html could not be downloaded from the box (TLS connection gets no reply, HTTP 000, several tries). js/slimerancher.js still expects games/slimerancher/index.html.
+- Local commits only, not pushed.
