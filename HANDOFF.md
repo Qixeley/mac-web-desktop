@@ -104,3 +104,5 @@ Results above are from the last run in this session, after the wallpaper restric
 
 ## Screenshots (local only, gitignored)
 `shots/fit-1366.png`, `shots/fit-1024x600.png`, `shots/desktop-icons.png`, `shots/edit-widgets.png`, `shots/desktop-menu.png`, `shots/wallpaper-dark.png`, `shots/dock-menu.png`. `shots/dark-icons.png` does not exist (dark icons not done).
+
+- Add a Chess app (e.g. chess.js + board UI or lichess embed); dark icon at assets/icons/dark/chess-user-ref.png.
