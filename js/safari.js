@@ -2,16 +2,17 @@
    - Proxy mode (Scramjet): the viewport is {server}/proxy-frame.html, which runs Scramjet's controller + service worker.
    - Direct mode (static hosting, e.g. raw.githack.com): plain iframe, with a note that many sites block embedding. */
 (function(){
-const P={state:{ok:false,base:null,checked:false,checking:false,detail:"Not checked"}};
+const P={DEFAULT_SERVER:"https://mac-web-desktop.onrender.com",state:{ok:false,base:null,checked:false,checking:false,detail:"Not checked"}};
 function cleanBase(s){s=String(s||"").trim();if(!s)return"";if(!/^https?:\/\//i.test(s))s=(/^(localhost|127\.|192\.168\.|10\.)/.test(s)?"http://":"https://")+s;return s.replace(/\/+$/,"");}
 async function probe(base){
-  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),3500);
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),base?20000:3500);
   try{const r=await fetch(base+"/api/health",{cache:"no-store",signal:ctl.signal,mode:"cors"});if(!r.ok)return false;const j=await r.json();return !!(j&&j.proxy==="scramjet");}catch(e){return false;}finally{clearTimeout(to);}
 }
 P.check=async function(){
   if(P.state.checking)return P.state;
   P.state.checking=true;
-  const cfg=cleanBase(OS.settings.proxyServer);
+  // Static copies (e.g. raw.githack.com) use the hosted Render backend by default; a proxy server set in Settings overrides it.
+  const cfg=cleanBase(OS.settings.proxyServer)||P.DEFAULT_SERVER;
   let res={ok:false,base:null,detail:"No proxy server found"};
   if(/^https?:$/.test(location.protocol)&&await probe("")){res={ok:true,base:"",detail:"Using this server ("+location.origin+")"};}
   else if(cfg){

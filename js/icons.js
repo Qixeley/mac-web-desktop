@@ -84,7 +84,7 @@ window.Icons={app,sym,battery,names:Array.from(PNG)};
     timer=setTimeout(()=>{render();schedule();},Math.max(1000,m-n));
   }
   function start(){
-    blank=new Image();blank.onload=()=>{render();schedule();
+    blank=new Image();blank.crossOrigin="anonymous";blank.onload=()=>{render();schedule();
       new MutationObserver(ms=>{for(const m of ms){for(const n of m.addedNodes){if(n.nodeType===1){if(n.matches&&n.matches("img"))apply(n.parentNode||document);else apply(n);}}}}).observe(document.documentElement,{childList:true,subtree:true});
       setInterval(()=>{if(new Date().toDateString()!==dayKey)render();apply(document);},30000);
     };
