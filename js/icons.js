@@ -72,7 +72,7 @@ window.Icons={app,sym,battery,names:Array.from(PNG)};
     try{g.letterSpacing="0px";}catch(e){}
     g.fillStyle="#1d1d1f";g.font='300 92px "SF Pro Display",-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif';
     g.fillText(String(d.getDate()),128,160);
-    url=c.toDataURL("image/png");
+    try{url=c.toDataURL("image/png");}catch(e){return;} /* tainted canvas on hosts that serve images without CORS: keep the static tile */
     apply(document);
   }
   function apply(root){
