@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>macOS Web Desktop</title>
+<meta name="description" content="A macOS-style desktop that runs in any browser: Liquid Glass UI, Messages, FaceTime, Phone and a Scramjet-powered Safari.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%234facfe'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+<!-- Inline SVG filters used by the Liquid Glass material (js/glass.js adds one lens filter per glass element) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs id="lg-defs">
+    <!-- generic fallback: soft turbulence-driven displacement so edges still bend before/without the lens map -->
+    <filter id="liquid-glass" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise"/>
+      <feGaussianBlur in="noise" stdDeviation="1.2" result="soft"/>
+      <feDisplacementMap in="SourceGraphic" in2="soft" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<div id="wallpaper"></div>
+<div id="desktop">
+  <div id="widgets"></div>
+  <div id="windows"></div>
+</div>
+
+<div id="menubar"></div>
+<div id="dock-wrap"><div id="dock" class="glass glass-dock"></div></div>
+
+
+<div id="ctrl"></div>
+<div id="notifs"></div>
+<div id="launchpad"></div>
+<div id="spotlight"><div class="box glass"><input id="sp-input" placeholder="Spotlight Search" autocomplete="off" spellcheck="false"><div class="res" id="sp-res"></div></div></div>
+<div id="dim"></div>
+<div id="boot"><div class="orb"></div><div class="bar"><i id="boot-bar"></i></div><small>Click anywhere to skip</small></div>
+
+<noscript><p style="position:fixed;inset:0;background:#000;color:#fff;padding:40px;z-index:99999">This desktop needs JavaScript.</p></noscript>
+<script src="js/icons.js"></script>
+<script src="js/glass.js"></script>
+<script src="js/wm.js"></script>
+<script src="js/services.js"></script>
+<script src="js/comms.js"></script>
+<script src="js/safari.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/apps2.js"></script>
+<script src="js/account.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/link.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/music.js"></script>
+<script src="js/spotify.js"></script>
+<script src="js/siri.js"></script>
+<script src="js/minecraft.js"></script>
+<script src="js/cc.js"></script>
+<script src="js/iphone.js"></script>
+<script src="js/doom.js"></script>
+<script src="js/gamewin.js"></script>
+<script src="js/slimerancher.js"></script>
+<script src="js/helloneighbor.js"></script>
+<script src="js/ports.js"></script>
+<script src="js/discord.js"></script>
+<script src="js/apps3.js"></script>
+<script src="js/apps4.js"></script>
+<script src="js/apps5.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/launchpad.js"></script>
+</body>
+</html>

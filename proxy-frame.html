@@ -1,0 +1,60 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Scramjet frame</title>
+<meta name="robots" content="noindex">
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block;background:#fff}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:14px -apple-system,system-ui,sans-serif;color:#555;padding:24px;text-align:center}</style>
+<script src="/bootstrap-init.js"></script></head>
+<body><iframe id="f" allow="fullscreen; clipboard-read; clipboard-write; autoplay; encrypted-media"></iframe><div id="msg"></div>
+<script>
+// Hosted inside Safari (the desktop's browser app). Talks to its parent via postMessage:
+//   parent -> {mw:'go',url} | {mw:'back'} | {mw:'forward'} | {mw:'reload'}
+//   frame  -> {mw:'url',url} | {mw:'title',title} | {mw:'ready'} | {mw:'error',message}
+const el = document.getElementById("f"), msg = document.getElementById("msg");
+const send = (o) => parent.postMessage(Object.assign({ mw: true, tab: location.hash.slice(1) }, o), "*");
+let frame, lastUrl = "", lastTitle = "";
+function fail(e) { msg.style.display = "flex"; msg.textContent = "Proxy error: " + (e && e.message || e); send({ type: "error", message: String(e && e.message || e) }); }
+// A popup created by window.open() from a proxied page can start as a document.write()n about:blank clone with no ServiceWorker API.
+// Re-navigate to the same URL once (window.opener is kept) so it becomes a real document.
+if (!navigator.serviceWorker && !/[?&]mwr=1/.test(location.search)) { location.replace(location.pathname + location.search + (location.search ? "&" : "?") + "mwr=1" + location.hash); }
+async function init() {
+  const controller = await initBootstrap();
+  const u = $scramjetUtils;
+  frame = controller.createFrame(el, { plugins: [
+    new u.HttpCachePlugin(),
+    new u.UrlWatcherPlugin((url) => { if (url !== lastUrl) { lastUrl = url; send({ type: "url", url }); } }),
+    new u.CatchEscapedLinksPlugin((url) => new URL("/proxy-frame.html?goto=" + encodeURIComponent(url.href) + location.hash, location.origin)),
+  ]});
+  setInterval(() => { try { const t = el.contentDocument && el.contentDocument.title; if (t != null && t !== lastTitle) { lastTitle = t; send({ type: "title", title: t }); } } catch (e) {} }, 600);
+  send({ type: "ready" });
+  const first = new URL(location.href).searchParams.get("url") || new URL(location.href).searchParams.get("goto");
+  if (first) go(first);
+}
+// Popups: window.open() from a proxied page opens another proxy-frame.html (same origin). Give the proxied page inside that popup a
+// working window.opener (the opener's proxied page window) and window.close(), so OAuth popups that postMessage back keep working.
+function bridgeOpener() {
+  if (!window.opener || window.opener === window) return;
+  let lastDoc = null;
+  const target = () => {
+    const o = window.opener;
+    try { const f = o.document && o.document.getElementById("f"); if (f && f.contentWindow && /proxy-frame\.html$/.test(o.location.pathname)) return f.contentWindow; } catch (e) {}
+    return o;
+  };
+  const tick = () => {
+    try {
+      const w = el.contentWindow; if (!w || !w.document || w.document === lastDoc) return;
+      lastDoc = w.document;
+      Object.defineProperty(w, "opener", { value: target(), configurable: true, writable: true });
+      Object.defineProperty(w, "close", { value: () => window.close(), configurable: true, writable: true });
+      if (window.name && !w.name) w.name = window.name;
+    } catch (e) {}
+  };
+  setInterval(tick, 4);
+}
+bridgeOpener();
+function go(url) { if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url; lastTitle = ""; frame.go(url); }
+addEventListener("message", (e) => {
+  const d = e.data; if (!d || !d.mw || !frame) return;
+  try { if (d.mw === "go") go(d.url); else if (d.mw === "back") frame.back(); else if (d.mw === "forward") frame.forward(); else if (d.mw === "reload") frame.reload(); } catch (err) { fail(err); }
+});
+if (navigator.serviceWorker) init().catch(fail);
+</script></body></html>

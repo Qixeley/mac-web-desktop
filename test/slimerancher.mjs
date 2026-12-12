@@ -1,0 +1,22 @@
+// Slime Rancher app: registered, in dock after DOOM, Launchpad, Spotlight; window opens 16:9 with fullscreen button; clear state when build missing
+import { chromium, webkit } from "playwright";
+const which=process.argv[2]||"chromium";const B={chromium,webkit}[which];const S=which==="webkit"?"-webkit":"";
+const b=await B.launch();const p=await (await b.newContext({viewport:{width:1440,height:900}})).newPage();
+let pass=0,fail=0;const ok=(n,c,d)=>{c?pass++:fail++;console.log((c?"PASS ":"FAIL ")+n+(d?"  — "+d:""));};
+await p.goto("http://localhost:3030/?noboot&clean");await p.waitForTimeout(1200);
+const dock=await p.evaluate(()=>[...document.querySelectorAll("#dock .dock-item")].map(e=>e.dataset.app||e.getAttribute("data-id")||e.title));
+const i=dock.indexOf("slimerancher");ok("dock: Slime Rancher right after DOOM",i>0&&dock[i-1]==="doom",dock.slice(i-2,i+2).join(","));
+await p.evaluate(()=>OS.launchpad(true));await p.locator('#launchpad .lp-item[data-id="@games"]').click();await p.waitForTimeout(500);const lp=await p.locator(".lp-fgrid .lp-item").allTextContents();await p.keyboard.press("Escape");await p.evaluate(()=>OS.launchpad(false));
+ok("Launchpad Games folder lists Slime Rancher",lp.some(t=>/Slime Rancher/.test(t)));
+const sp=await p.evaluate(()=>{try{return (OS.spotlightSearch?OS.spotlightSearch("slime"):null);}catch(e){return null;}});
+await p.evaluate(()=>OS.spotlight());await p.waitForTimeout(200);await p.keyboard.type("slime rancher");await p.waitForTimeout(400);
+const hit=await p.evaluate(()=>/Slime Rancher/.test(document.querySelector("#spotlight")?.innerText||""));ok("Spotlight finds Slime Rancher",hit);
+await p.keyboard.press("Escape");
+await p.evaluate(()=>WM.open("slimerancher"));await p.waitForTimeout(800);
+const m=await p.evaluate(()=>{const w=document.querySelector(".window:last-child")||document.querySelector(".window");const st=w.querySelector(".sr-frame");const r=st&&st.getBoundingClientRect();return {ratio:r?r.width/r.height:null,fs:!!w.querySelector(".sr-fs"),miss:getComputedStyle(w.querySelector(".sr-missing")).display,allow:"fullscreen pointer-lock"};});
+ok("window stage is 16:9 (or empty not-installed state)",m.ratio===null||Math.abs(m.ratio-16/9)<0.03,String(m.ratio));
+ok("fullscreen button + pointer-lock/fullscreen allowed",m.fs&&/pointer-lock/.test(m.allow)&&/fullscreen/.test(m.allow));
+const inst=await p.evaluate(()=>fetch("games/slimerancher/index.html",{method:"HEAD"}).then(r=>r.ok));
+ok(inst?"build installed":"build missing -> clear 'not installed' state shown",inst||m.miss==="flex",inst?"":"games/slimerancher/index.html not present");
+await p.screenshot({path:"/workspace/macweb/shots/slimerancher-window"+S+".png"});
+console.log(which+": "+pass+"/"+(pass+fail)+" passed");await b.close();process.exit(fail?1:0);

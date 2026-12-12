@@ -1,0 +1,13 @@
+node_modules/
+.downloads/
+.env
+.env.*
+*.log
+# screenshots + test output
+shots/
+shot-*.png
+screenshot.png
+test/*.png
+test-results/
+playwright-report/
+assets/fonts-src/

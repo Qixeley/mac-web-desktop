@@ -1,0 +1,14 @@
+import { chromium, webkit } from "playwright";
+const which=process.argv[2]||"chromium";const BASE="http://localhost:3030";
+const b=await (which==="webkit"?webkit:chromium).launch();
+const ctx=await b.newContext({viewport:{width:1440,height:900},geolocation:{latitude:32.5421,longitude:-97.3208},permissions:["geolocation"]});
+const page=await ctx.newPage();const errs=[];
+page.on("pageerror",e=>errs.push("PAGEERR "+String(e).slice(0,300)));
+page.on("console",m=>{if(m.type()==="error")errs.push("CONSOLE "+m.text().slice(0,200));});
+await page.goto(BASE+"/?noboot&clean");
+await page.waitForFunction(()=>window.WM&&window.Glass&&window.Siri&&document.querySelector(".glass-bg"),null,{timeout:15000}).catch(e=>errs.push("init timeout"));
+await page.waitForTimeout(1500);
+const steps=process.argv[3]||"";
+await page.screenshot({path:"/tmp/s-"+which+"-desk.png"});
+console.log(which,"errors:",errs.length);errs.slice(0,15).forEach(e=>console.log(e));
+await b.close();
