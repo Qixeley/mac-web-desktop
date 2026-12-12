@@ -24,7 +24,7 @@ OS.setWallpaper=async function(id){
   settings.wallpaper=(id==="mac27-auto")?"mac27-auto":w.id;save();
   root.classList.toggle("wp-dark",!!w.dark);
   root.style.setProperty("--wp",'url("'+(w.file.startsWith("blob:")?w.file:absUrl(w.file))+'")');
-  Glass.setWallpaperSize(w.w||1600,w.h||900);Glass.syncAll();OS.emit("wallpaper");
+  Glass.setWallpaperSize(w.w||1600,w.h||900);Glass.syncAll();OS.emit("wallpaper");if(window.Icons&&Icons.refresh)Icons.refresh();
 };
 OS.addCustomWallpaper=async function(file){
   const url=URL.createObjectURL(file);

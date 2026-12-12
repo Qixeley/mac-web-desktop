@@ -23,9 +23,15 @@ const glyph={
  image:()=>'<rect x="10" y="18" width="80" height="64" rx="8" fill="#9fe0ff"/><circle cx="34" cy="40" r="8" fill="#fff"/><path d="M10 74l24-22 18 16 14-12 24 22v-4q0 8-8 8H18q-8 0-8-8z" fill="#3a9a5c"/>',
 };
 const bgFor={finder:"blue",launchpad:"gray",safari:"blue",messages:"green",facetime:"green",phone:"green",notes:"yellow",calculator:"dark",settings:"gray",trash:"trash"};
-const PNG=new Set(['amongus','peak','cuphead','stardew','papersplease','superflight','gta3','bendy','lethal','rocketleague','discord','vicecity','doom','slimerancher','helloneighbor','iphone-mirroring','finder','launchpad','safari','messages','mail','maps','photos','facetime','phone','calendar','contacts','reminders','notes','tv','music','appstore','settings','downloads','trash','calculator','spotify','siri','minecraft','findmy','photobooth','preview','podcasts','voicememos','weather','stocks','books','dictionary','freeform','home','clock','automator','apps','utilities','screentime','activitymonitor','audiomidi','btexchange','colorsync','console','digitalcolor','diskutility','grapher','magnifier','migration','screensharing','screenshot','scripteditor','sysinfo','terminal','voiceover','fontbook','imagecapture','quicktime','missioncontrol','shortcuts','textedit','printcenter']);
+const PNG=new Set(['chess','amongus','peak','cuphead','stardew','papersplease','superflight','gta3','bendy','lethal','rocketleague','discord','vicecity','doom','slimerancher','helloneighbor','iphone-mirroring','finder','launchpad','safari','messages','mail','maps','photos','facetime','phone','calendar','contacts','reminders','notes','tv','music','appstore','settings','downloads','trash','calculator','spotify','siri','minecraft','findmy','photobooth','preview','podcasts','voicememos','weather','stocks','books','dictionary','freeform','home','clock','automator','apps','utilities','screentime','activitymonitor','audiomidi','btexchange','colorsync','console','digitalcolor','diskutility','grapher','magnifier','migration','screensharing','screenshot','scripteditor','sysinfo','terminal','voiceover','fontbook','imagecapture','quicktime','missioncontrol','shortcuts','textedit','printcenter']);
 function app(name,opts){
-  if(PNG.has(name))return '<img src="assets/icons/'+name+'.png" alt="" draggable="false">';
+  if(PNG.has(name)){
+    const dark = document.documentElement.classList.contains("wp-dark");
+    const src = (dark && window.DARK_ICONS && window.DARK_ICONS.has(name))
+      ? "assets/icons/dark/"+name+".png"
+      : "assets/icons/"+name+".png";
+    return '<img src="'+src+'" alt="" draggable="false">';
+  }
   const id="ig"+(++uid), g=grads[(opts&&opts.grad)||bgFor[name]||"gray"];
   if(name==="file"||name==="folder"||name==="image") return '<svg viewBox="0 0 100 100">'+glyph[name]()+'</svg>';
   const trash=name==="trash";
@@ -93,3 +99,11 @@ window.Icons={app,sym,battery,names:Array.from(PNG)};
   window.Icons.liveCalendar=()=>url;
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
+
+window.Icons.refresh=function(){
+  document.querySelectorAll(".dock-item .ic img, .lp-ic img, .desk-ic img").forEach(img=>{
+    const m = img.src.match(/icons\/(?:dark\/)?([^.]+)\.png/);
+    if(m){ const name=m[1]; img.src = (document.documentElement.classList.contains("wp-dark") && window.DARK_ICONS && window.DARK_ICONS.has(name))
+      ? "assets/icons/dark/"+name+".png" : "assets/icons/"+name+".png"; }
+  });
+};
